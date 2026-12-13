@@ -1,5 +1,7 @@
 # pi-room
 
+[![ci](https://github.com/rabc/pi-room/actions/workflows/ci.yml/badge.svg)](https://github.com/rabc/pi-room/actions/workflows/ci.yml)
+
 > **Alpha.** Expect breaking changes. The messaging surface is the part that has
 > been used in anger; profiles, state and lifecycle are marked experimental in
 > [Stability](#stability).
