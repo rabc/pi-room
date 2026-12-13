@@ -56,7 +56,7 @@ export interface RoomPolicy {
   maxAgeMs?: number;
   /** Opt-in idle TTL. Off by default. */
   maxIdleMs?: number;
-  /** Archived retention. Default 0: deleted in the same age sweep. */
+  /** Archived retention. Default 24h: a close stays recoverable for a day. */
   retainArchivedMs?: number;
   /** Opt out of automatic removal. */
   pinned?: boolean;
@@ -149,7 +149,7 @@ export const DEFAULT_POLICY: Required<Omit<RoomPolicy, "maxIdleMs" | "pinUntil">
   graceMs: 60_000,
   maxAgeMs: 7 * 24 * 60 * 60 * 1000,
   maxIdleMs: undefined,
-  retainArchivedMs: 0,
+  retainArchivedMs: 24 * 60 * 60 * 1000,
   pinned: false,
   maxLogBytes: 5 * 1024 * 1024,
   compactKeepLast: 500,

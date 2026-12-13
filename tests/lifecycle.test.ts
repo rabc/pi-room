@@ -20,14 +20,19 @@ function ageRoom(store: RoomStore, room: string, days: number) {
 }
 
 describe("pi-room lifecycle", () => {
-  it("deletes a seven-day room in one sweep", () => {
+  it("archives a seven-day room, then deletes it after the retention window", () => {
     const { store, api } = fixture();
     api.send({ to: "beta", kind: "text", text: "old" });
     ageRoom(store, "default", 7);
-    const actions = store.gc();
+    const t0 = Date.now();
+    const actions = store.gc({ now: t0 });
     assert.ok(actions.includes("closed default"));
-    assert.ok(actions.includes("deleted default"));
+    assert.ok(actions.includes("archived default"));
+    assert.equal(actions.includes("deleted default"), false, "the archive survives its retention window");
     assert.equal(store.rooms().length, 0);
+    assert.equal(fs.readdirSync(path.join(store.root, "archive")).length, 1);
+
+    assert.ok(store.gc({ now: t0 + 25 * HOUR }).some((action) => action.startsWith("deleted archived default")));
     assert.deepEqual(fs.readdirSync(path.join(store.root, "archive")), []);
   });
 
@@ -52,9 +57,9 @@ describe("pi-room lifecycle", () => {
     assert.ok(actions.includes("closed default"), "creation age still expires the room");
   });
 
-  // One sweep, one clock: an explicitly closed room is sealed after the grace
-  // period, archived, and — with the default zero retention — deleted.
-  it("seals after the close grace, then archives and deletes the log", () => {
+  // A close is recoverable for a day: grace, seal, archive, then deletion once
+  // retainArchivedMs has elapsed.
+  it("seals after the close grace, archives, and deletes only after retention", () => {
     const { store, api } = fixture();
     api.send({ to: "beta", kind: "text", text: "bye" });
     api.close("default", "manual");
@@ -63,8 +68,11 @@ describe("pi-room lifecycle", () => {
     assert.deepEqual(store.gc({ now: t0 + 30_000 }), [], "still inside the 60s grace");
     assert.equal(store.meta("default").state, "closing");
 
-    assert.deepEqual(store.gc({ now: t0 + 90_000 }), ["sealed default", "archived default", "deleted default"]);
-    assert.equal(fs.existsSync(path.join(store.root, "rooms", "default", "log.jsonl")), false);
+    assert.deepEqual(store.gc({ now: t0 + 90_000 }), ["sealed default", "archived default"]);
+    assert.equal(fs.existsSync(path.join(store.root, "rooms", "default", "log.jsonl")), false, "moved into the archive");
+
+    assert.ok(store.gc({ now: t0 + 90_000 + 25 * HOUR }).some((action) => action.startsWith("deleted archived default")));
+    assert.deepEqual(fs.readdirSync(path.join(store.root, "archive")), []);
   });
 
   it("can reopen a closing room before it seals", () => {
@@ -78,23 +86,24 @@ describe("pi-room lifecycle", () => {
     assert.ok(api.history().length >= 1);
   });
 
-  // A quiet room is gone about a day after its last message, not after 7 days:
-  // the age clock only governs while somebody is actually in the room.
-  it("deletes a quiet room between 23h and 25h, not at seven days", () => {
+  // "Nobody is watching" must not collect a room earlier than the age clock:
+  // both windows are seven days, then a day of archive retention.
+  it("keeps a quiet room for the seven-day window, then archives and deletes it", () => {
     const { store, api } = fixture();
     api.send({ to: "beta", kind: "text", text: "last words" });
     const t0 = Date.now();
 
-    assert.deepEqual(store.gc({ now: t0 + 23 * HOUR }), []);
+    assert.deepEqual(store.gc({ now: t0 + 25 * HOUR }), [], "a day of silence collects nothing");
+    assert.deepEqual(store.gc({ now: t0 + 6 * DAY }), [], "nor does six days");
     assert.equal(fs.existsSync(path.join(store.root, "rooms", "default")), true);
 
-    assert.deepEqual(store.gc({ now: t0 + 25 * HOUR }), [
-      "closed abandoned default",
-      "sealed default",
-      "archived default",
-      "deleted default",
-    ]);
+    const actions = store.gc({ now: t0 + 7 * DAY + HOUR });
+    assert.ok(actions.includes("closed abandoned default"));
+    assert.ok(actions.includes("archived default"));
     assert.equal(fs.existsSync(path.join(store.root, "rooms", "default")), false);
+    assert.equal(fs.readdirSync(path.join(store.root, "archive")).length, 1, "the log is still recoverable");
+
+    assert.ok(store.gc({ now: t0 + 8 * DAY + 2 * HOUR }).some((action) => action.startsWith("deleted archived default")));
   });
 
   it("closes a room nobody is watching any more", () => {
@@ -114,7 +123,7 @@ describe("pi-room lifecycle", () => {
   it("reports a dry run without deleting anything", () => {
     const { store, api } = fixture();
     api.send({ to: "beta", kind: "text", text: "keep me" });
-    const actions = store.gc({ dryRun: true, now: Date.now() + 25 * HOUR });
+    const actions = store.gc({ dryRun: true, now: Date.now() + 8 * DAY });
     assert.ok(actions.length > 0);
     assert.ok(actions.every((action) => action.startsWith("would ")), actions.join(", "));
     assert.equal(store.meta("default").state, "open");

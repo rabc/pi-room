@@ -38,8 +38,12 @@ export function defaultRoomRoot(): string {
 
 /** An actor that stops heartbeating for this long is treated as gone. */
 const DEFAULT_STALE_ACTOR_MS = 24 * 60 * 60_000;
-/** A room with no live actor and no activity for this long is closed. */
-const DEFAULT_ABANDONED_ROOM_MS = 24 * 60 * 60_000;
+/**
+ * A room with no live actor and no activity for this long is closed. Kept equal
+ * to the default maxAgeMs: "nobody is watching" must not collect a room earlier
+ * than the age clock does, or the 7-day window in the docs is fiction.
+ */
+const DEFAULT_ABANDONED_ROOM_MS = 7 * 24 * 60 * 60_000;
 /**
  * A name claim is protected only while its owner looks alive. The watcher
  * heartbeats every 60s, so 15 minutes of silence means the session is gone;
@@ -450,10 +454,11 @@ export class RoomStore {
         }
       }
       writeJsonAtomic(this.aliasFile(room, alias), { actor, boundAt: Date.now() });
+      // The heartbeat must land inside this lock: protection is liveness-based,
+      // so a contender that acquires the lock before the touch would see a dead
+      // owner and steal the name (two winners).
+      this.touch(room, actor);
     });
-    // A fresh claim is itself a heartbeat, so a claim from a client without a
-    // long-running watcher (the CLI) is protected for the alias window.
-    this.touch(room, actor);
     return { alias, actor };
   }
 
@@ -1083,7 +1088,7 @@ export class RoomStore {
         }
 
         if (state === "sealed") {
-          apply(() => this.moveToArchive(room), `archived ${room}`);
+          apply(() => this.moveToArchive(room, now), `archived ${room}`);
           state = "archived";
         }
         if (state === "archived" && now - (meta.archivedAt ?? now) >= (policy.retainArchivedMs ?? 0)) {
@@ -1131,9 +1136,14 @@ export class RoomStore {
     return entries;
   }
 
-  private moveToArchive(room: string): void {
-    this.transition(room, "sealed", "archived");
-    const destination = path.join(this.archiveDir, `${room}-${Date.now()}`);
+  /**
+   * Archive a sealed room. `now` comes from the sweep so archivedAt and the
+   * retention check use the same clock; stamping with Date.now() here made the
+   * retention window unobservable to gc({ now }).
+   */
+  private moveToArchive(room: string, now: number = Date.now()): void {
+    this.transition(room, "sealed", "archived", { archivedAt: now });
+    const destination = path.join(this.archiveDir, `${room}-${now}`);
     fs.renameSync(this.roomDir(room), destination);
   }
 

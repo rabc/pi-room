@@ -270,10 +270,11 @@ Two independent clocks decide a room's fate:
 
 | Trigger | Default | Sweep actions |
 | --- | --- | --- |
-| No live actor and idle | 24h (`abandonedRoomMs`) | close → seal → archive → delete |
-| Age since creation | 7d (`maxAgeMs`) | close → seal → archive → delete |
-| Opt-in idle TTL | off (`maxIdleMs`) | close → seal → archive → delete |
-| Explicit close (`/room`, `c`) | 60s grace (`graceMs`) | seal, then archive → delete on a later sweep |
+| Age since creation | 7d (`maxAgeMs`) | close → seal → archive; delete after retention |
+| No live actor and idle | 7d (`abandonedRoomMs`) | same, and never sooner than the age clock |
+| Opt-in idle TTL | off (`maxIdleMs`) | same |
+| Explicit close (`/room`, `c`) | 60s grace (`graceMs`) | seal → archive; delete after retention |
+| Archive retention | 24h (`retainArchivedMs`) | delete the archived room |
 | Pinned | — | skipped by every clock; `pinUntil` lets the pin lapse |
 
 A *live actor* is one that has heartbeated within `staleActorMs` (24h). The
@@ -281,21 +282,26 @@ watcher heartbeats every 60s, so the age clock only reaches 7 days while somebod
 is actually in the room. Verified against the sweep:
 
 ```text
-t+23h  live actor, idle  -> (nothing)
-t+25h  nobody left       -> closed abandoned · sealed · archived · deleted
+t+25h  quiet room        -> (nothing)
+t+6d   quiet room        -> (nothing)
+t+7d   quiet room        -> closed abandoned · sealed · archived   (log kept in archive/)
+t+8d   archived room     -> deleted archived
 t+30s  explicit close    -> (still in the 60s grace)
-t+90s  explicit close    -> sealed · archived · deleted
+t+90s  explicit close    -> sealed · archived                       (log kept in archive/)
 ```
 
-So in practice: **a quiet room is gone ~24h after its last message**, not after 7
-days, and closing a room deletes the log one sweep past the grace period.
+So a room lives for its seven-day window whether or not anyone is watching, then
+spends a day in `archive/` before the files go. A deliberate close follows the
+same path one grace period later, which means an accidental `/room` + `c` costs
+you a day, not the log.
 
 ### What gets removed, in order
 
 1. **Room** — on seal, `rooms/<room>` is renamed to `archive/<room>-<timestamp>`.
    Nothing is lost at this step.
-2. **Archive** — deleted once `retainArchivedMs` (default `0`) has elapsed, which
-   with the default is the same sweep that archived it.
+2. **Archive** — deleted once `retainArchivedMs` (default `24h`) has elapsed.
+   The archive is a real window: `archive/<room>-<timestamp>/` still holds the
+   log, receipts and dead letters until then.
 3. **Actor directory** — three separate rules:
    - no heartbeat for `staleActorMs` (24h) → marked left, undelivered mail
      dead-lettered;
