@@ -317,11 +317,8 @@ export default function (pi: ExtensionAPI) {
   pi.on("before_agent_start", (event) => {
     if (!profileMarker || event.systemPrompt.includes(profileMarker)) return undefined;
     const hint = api.profile?.promptHint ?? "";
-    const snippets = Object.entries(api.profile?.promptSnippets ?? {})
-      .map(([name, text]) => `<snippet name="${name}">${text}</snippet>`)
-      .join("\n");
     return {
-      systemPrompt: `${event.systemPrompt}\n\n${profileMarker}\n${hint}\n${snippets}\n</room-profile>`,
+      systemPrompt: `${event.systemPrompt}\n\n${profileMarker}\n${hint}\n</room-profile>`,
     };
   });
 

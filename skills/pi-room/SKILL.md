@@ -142,8 +142,8 @@ call is blocked, advance the named state doc instead of bypassing the guard.
 ## 6. Profiles
 
 A project-local profile lives at `<project>/.pi/room/profile.ts` (or `profile.js`).
-It declares `name`, `promptHint`, optional `reduce`, `guards`, `delivery`, and
-`promptSnippets`. Core ships with no workflow vocabulary.
+It declares `name`, `promptHint`, optional `reduce`, `guards` and `delivery`. Core
+ships with no workflow vocabulary.
 
 A profile loads automatically at session start for a trusted project; there is
 no tool action to load one, and no tool parameter can override the trust check.

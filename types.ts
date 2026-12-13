@@ -135,7 +135,6 @@ export interface RoomProfile {
   reduce?: (env: Envelope, doc: Record<string, StateDoc>) => Record<string, StateDoc>;
   guards?: Guard[];
   delivery?: Array<{ kind: string; policy: Delivery }>;
-  promptSnippets?: Record<string, string>;
 }
 
 export const DEFAULT_POLICY: Required<Omit<RoomPolicy, "maxIdleMs" | "pinUntil">> & Pick<RoomPolicy, "maxIdleMs" | "pinUntil"> = {

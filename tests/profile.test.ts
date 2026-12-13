@@ -28,6 +28,8 @@ export default {
     reason: "Verify the task before closing it",
   }],
   delivery: [{ kind: "artifact", policy: "hold" }],
+  // A retired field: profiles written before 0.2.0 still declare it, and it
+  // must be ignored rather than failing the load.
   promptSnippets: { close: "A close carries a revision and a commit." },
   reduce(env, docs) {
     const key = "task/ABC-42";
@@ -46,6 +48,15 @@ describe("pi-room profiles", () => {
     assert.equal(profile.name, "task-flow");
     assert.equal(profileInfo(profile).delivery?.[0]?.policy, "hold");
     assert.equal(profileInfo(profile).guards?.[0]?.tool, "task_close");
+  });
+
+  it("loads a profile that still declares promptSnippets and ignores them", async () => {
+    const { project } = fixture();
+    writeProfile(project, "profile", TASK_FLOW);
+    const profile = await loadProfile({ cwd: project, trusted: true });
+    assert.ok(profile, "a retired field must not fail the load");
+    assert.equal("promptSnippets" in (profile as unknown as Record<string, unknown>), true, "the file still carries it");
+    assert.equal("snippets" in profileInfo(profile), false, "core no longer reports snippets");
   });
 
   it("does not execute project profile code in an untrusted project", async () => {

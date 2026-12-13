@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Removed
+
+- **`promptSnippets` is gone.** A profile's `promptSnippets` map was a second way
+  to append text to the system prompt, with no consumer logic and no recorded
+  use; `promptHint` is the place for profile instructions. A profile file that
+  still declares `promptSnippets` loads and the field is ignored.
+
 ## 0.1.0-alpha
 
 First public release. Expect breaking changes: the messaging surface is the part

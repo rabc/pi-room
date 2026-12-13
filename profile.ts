@@ -59,7 +59,6 @@ export interface ProfileInfo {
   promptHint?: string;
   guards?: Array<{ tool: string; key: string; values: string[]; reason: string }>;
   delivery?: Array<{ kind: string; policy: Delivery }>;
-  snippets?: string[];
   reducer?: boolean;
 }
 
@@ -76,7 +75,6 @@ export function profileInfo(profile: RoomProfile | undefined): ProfileInfo {
       reason: guard.reason,
     })),
     delivery: profile.delivery ?? [],
-    snippets: Object.keys(profile.promptSnippets ?? {}),
     reducer: typeof profile.reduce === "function",
   };
 }

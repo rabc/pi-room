@@ -144,7 +144,6 @@ export default {
     reason: "Verify the task before closing it",
   }],
   delivery: [{ kind: "artifact", policy: "hold" }],
-  promptSnippets: { close: "A close carries a revision and a commit." },
   reduce(env, docs) {
     const key = `task/${env.labels?.ref ?? "unknown"}`;
     const phase = env.labels?.phase;
@@ -353,7 +352,7 @@ const actions = new RoomStore().gc({ dryRun: true });
 | --- | --- |
 | `send`, `ask`, `reply`, `ack`, `wait`, `history`, `status`, `identity`, `name`, `claim`, `release`, `adopt`, `rooms` | stable |
 | Inbox watcher, delivery policies, addressing and dead-letter recovery, the `/room` box | stable |
-| `state_get`, `state_commit`, `apply`, and project profiles (`promptHint`, `delivery`, `guards`, `promptSnippets`) | experimental — tested, but driven by almost nobody yet, so the shape may change |
+| `state_get`, `state_commit`, `apply`, and project profiles (`promptHint`, `delivery`, `guards`) | experimental — tested, but driven by almost nobody yet, so the shape may change |
 | Lifecycle (`close`, `reopen`, `pin`, `delete`, `kick`, `gc`) | experimental, reachable only through `RoomAPI` |
 
 Resource leases were removed in 0.2.0: they had no tool action and no recorded
