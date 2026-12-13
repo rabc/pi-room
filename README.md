@@ -322,6 +322,11 @@ const actions = new RoomStore().gc({ dryRun: true });
 
 ## Trust model
 
+The short version: one user, one machine, no authentication. See
+[SECURITY.md](SECURITY.md) for the full model and its limits, and
+[CONTRIBUTING.md](CONTRIBUTING.md) for the dev setup.
+
+
 - A profile is project code. It is imported only when Pi reports the project as
   trusted (`ctx.isProjectTrusted()`); there is no tool parameter that can
   override that. Profiles load automatically at session start, and only then.
