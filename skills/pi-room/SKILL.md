@@ -132,7 +132,7 @@ Read before you commit: a stale `expectedRevision` is rejected with the current
 revision (`CAS conflict for <key>: expected 2, found 3`), so re-read and retry
 with the revision you just saw. `expectedRevision=0` creates the document.
 
-A profile's guards apply to your own tool calls and can block one with a reason
+A profile's guards run on your own tool calls and can block one with a reason
 derived from that state, e.g. `task_close` requires a verified task. If a tool
 call is blocked, advance the named state doc instead of bypassing the guard.
 

@@ -63,7 +63,7 @@ export default function (pi: ExtensionAPI) {
   let sessionRoom: string | undefined = process.env.PI_ROOM || undefined;
 
   const roomScopedActions = new Set<Action>([
-    "identity", "name", "status", "send", "ask", "reply", "ack", "wait", "history",
+    "identity", "name", "status", "send", "ask", "reply", "ack", "history",
     "claim", "release", "adopt", "state_get", "state_commit",
   ]);
 
@@ -166,7 +166,7 @@ export default function (pi: ExtensionAPI) {
     name: "room",
     label: "Room",
     description:
-      "Message bus between agent sessions. Send, ask, reply, ack, wait, read history and status, and claim the name other sessions address you by. Omit `to` to broadcast to the room; kind defaults to `text`, and how a profile maps kinds to delivery is opaque. The state_* actions are experimental: they exist so a profile's guards can be advanced.",
+      "Message bus between agent sessions. Send, ask, reply, ack, read history and status, and claim the name other sessions address you by. Omit `to` to broadcast to the room; kind defaults to `text`, and how a profile maps kinds to delivery is opaque. The state_* actions are experimental: they exist so a profile's guards can be advanced.",
     promptSnippet: "Exchange typed, receipt-tracked messages with other agent sessions through a room",
     promptGuidelines: [
       "Start with room action=identity to learn your actor id and addresses, then room action=status for unread mail before sending anything.",
@@ -192,7 +192,7 @@ export default function (pi: ExtensionAPI) {
       expectsReply: Type.Optional(Type.Boolean({ description: "Mark the message as needing an answer" })),
       delivery: Type.Optional(deliverySchema),
       ttlMs: Type.Optional(Type.Number({ description: "Drop the message if it is not delivered within this window" })),
-      timeoutMs: Type.Optional(Type.Number({ description: "How long ask and wait block, default 10000" })),
+      timeoutMs: Type.Optional(Type.Number({ description: "How long ask blocks, default 10000" })),
       receipt: Type.Optional(Type.Union([Type.Literal("injected"), Type.Literal("acked")])),
       limit: Type.Optional(Type.Number({ description: "Maximum entries returned by history" })),
       since: Type.Optional(Type.Number({ description: "History lower bound, unix milliseconds" })),

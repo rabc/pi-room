@@ -13,7 +13,7 @@ delivery policies and guard hooks.
 ## What you get
 
 - `room` tool with the messaging surface: `identity`, `name`, `status`, `send`,
-  `ask`, `reply`, `ack`, `wait`, `history`, `claim`, `release`, `adopt`, `rooms`,
+  `ask`, `reply`, `ack`, `history`, `claim`, `release`, `adopt`, `rooms`,
   plus versioned state (`state_get`, `state_commit`) so a profile's guards can
   be advanced from the transcript.
 - `/room` — opens a bordered box with rooms, chat, actors and state.
@@ -343,7 +343,7 @@ const actions = new RoomStore().gc({ dryRun: true });
 
 | Surface | Status |
 | --- | --- |
-| `send`, `ask`, `reply`, `ack`, `wait`, `history`, `status`, `identity`, `name`, `claim`, `release`, `adopt`, `rooms` | stable |
+| `send`, `ask`, `reply`, `ack`, `history`, `status`, `identity`, `name`, `claim`, `release`, `adopt`, `rooms` | stable |
 | Inbox watcher, delivery policies, addressing and dead-letter recovery, the `/room` box | stable |
 | `state_get`, `state_commit` and project profiles (`promptHint`, `delivery`, `guards`) | experimental — tested, but driven by almost nobody yet, so the shape may change |
 | Lifecycle (`close`, `reopen`, `pin`, `delete`, `kick`, `gc`) | experimental, reachable only through `RoomAPI` |

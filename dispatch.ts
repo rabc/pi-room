@@ -51,10 +51,6 @@ export async function dispatch(api: RoomAPI, p: Params, options: DispatchOptions
       // No explicit receipt: RoomAPI defaults to the stronger `injected`, so
       // an agent ack clears unread for the addresses that received it.
       return api.ack(room, p.messageId ?? p.id, p.receipt);
-    case "wait":
-      return await api.wait({
-        room, thread: p.thread, kind: p.kind, timeoutMs: p.timeoutMs,
-      });
     case "history":
       return api.history({
         room, thread: p.thread, kind: p.kind, since: p.since, limit: p.limit,

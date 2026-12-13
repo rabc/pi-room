@@ -7,7 +7,7 @@
  */
 export const ACTIONS = [
   "identity", "name", "status", "send", "ask", "reply", "ack",
-  "wait", "history", "claim", "release", "adopt", "rooms",
+  "history", "claim", "release", "adopt", "rooms",
   "state_get", "state_commit",
 ] as const;
 

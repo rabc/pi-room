@@ -8,6 +8,10 @@
   to append text to the system prompt, with no consumer logic and no recorded
   use; `promptHint` is the place for profile instructions. A profile file that
   still declares `promptSnippets` loads and the field is ignored.
+- **`wait` is gone**, along with `RoomAPI.wait` and the `wait` action. It blocked
+  a tool call for a matching envelope, competing with the inbox watcher that
+  actually injects mail into a transcript. `ask` stays: it is the block-for-an-
+  answer primitive that has a reply to read.
 - **The profile reducer is gone**, along with `RoomAPI.apply` and the `apply`
   tool action. An agent can commit a state document with `state_commit`, and a
   reducer required every participant to call `apply` on the right message by

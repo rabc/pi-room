@@ -149,7 +149,7 @@ describe("pi-room core", () => {
     }
   });
 
-  it("answers by messageId and resolves waits by label", async () => {
+  it("answers by messageId and times out an unanswered ask", async () => {
     const { api } = fixture();
     const sent = api.send({ to: "beta", kind: "question", text: "ready?", labels: { phase: "ask" } });
     const answered = api.reply({ messageId: sent.id, text: "ready", kind: "answer" });
@@ -160,10 +160,6 @@ describe("pi-room core", () => {
 
     const aging = await api.ask({ to: "beta", kind: "question", text: "second?", timeoutMs: 300 });
     assert.equal((aging as { timeout?: boolean }).timeout, true);
-
-    const waiting = api.wait({ label: { key: "phase", value: "ask" }, timeoutMs: 1_000 });
-    api.send({ to: "beta", kind: "status", text: "new", labels: { phase: "ask" } });
-    assert.equal((await waiting)?.kind, "status");
 
     assert.throws(() => api.reply({ messageId: "", text: "x" }), /requires messageId/);
     assert.throws(() => api.reply({ messageId: "no-such-id", text: "x" }), /No message no-such-id/);

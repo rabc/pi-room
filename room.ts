@@ -156,29 +156,6 @@ export class RoomAPI {
     return this.store.ack(this.roomName(room), messageId, receipt, this.actor);
   }
 
-  async wait(options: {
-    room?: string;
-    thread?: string;
-    kind?: string;
-    label?: { key: string; value: string };
-    timeoutMs?: number;
-  } = {}): Promise<Envelope | undefined> {
-    const room = this.roomName(options.room);
-    const deadline = Date.now() + Math.max(1, options.timeoutMs ?? 10_000);
-    const start = this.store.history(room).length;
-    while (Date.now() < deadline) {
-      const all = this.store.history(room);
-      for (const env of all.slice(start)) {
-        if (options.thread && env.thread !== options.thread) continue;
-        if (options.kind && env.kind !== options.kind) continue;
-        if (options.label && env.labels?.[options.label.key] !== options.label.value) continue;
-        return env;
-      }
-      await delay(100);
-    }
-    return undefined;
-  }
-
   history(options: Parameters<RoomStore["history"]>[1] & { room?: string } = {}) {
     const { room, ...rest } = options;
     return this.store.history(this.roomName(room), rest);
