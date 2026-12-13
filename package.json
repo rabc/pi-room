@@ -3,13 +3,51 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Generic agent room: typed envelopes, per-recipient receipts, inbox watcher, profiles and room lifecycle.",
-  "main": "index.ts",
+  "description": "Agent rooms for Pi: durable, addressed handoff between sessions with receipts, versioned state and a /room overlay.",
   "scripts": {
-    "check": "node --check index.ts && npm test",
-    "test": "node --test tests/*.test.ts"
+    "test": "node --test tests/*.test.ts",
+    "check": "node --check index.ts && npm test"
   },
   "pi": {
-    "extensions": ["./index.ts"]
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=23.6"
+  },
+  "keywords": [
+    "pi",
+    "pi-extension",
+    "agents",
+    "multi-agent",
+    "messaging",
+    "rooms"
+  ],
+  "files": [
+    "index.ts",
+    "actions.ts",
+    "dispatch.ts",
+    "guards.ts",
+    "overlay.ts",
+    "profile.ts",
+    "room.ts",
+    "store.ts",
+    "types.ts",
+    "util.ts",
+    "watcher.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": ">=1.10.0",
+    "typebox": ">=1.4.0"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "^1.10.0",
+    "typebox": "^1.4.9",
+    "typescript": "^7.0.2",
+    "@types/node": "^24.0.0"
   }
 }
