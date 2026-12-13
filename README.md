@@ -91,7 +91,7 @@ room action=ack messageId=<id>
   config.json                defaultRoom, inboxTtlMs
   gc.lock                    pid + timestamp, stale after 5 min
   rooms/<room>/
-    meta.json                createdAt, epoch, state, policy
+    meta.json                schema, createdAt, epoch, state, policy
     log.jsonl                append-only envelopes (locked, compactable)
     state.json               revisioned docs
     leases.json              TTL resource leases
@@ -101,6 +101,10 @@ room action=ack messageId=<id>
     dead-letter/
   archive/<room>-<timestamp>/
 ```
+
+`meta.json` carries a `schema` version (`STORE_SCHEMA` in `types.ts`). A room
+written by a newer build is refused with an explicit error rather than half-read,
+and GC leaves it untouched; rooms written before versioning read as schema 1.
 
 Writes use temp files plus atomic rename and per-file locks.
 

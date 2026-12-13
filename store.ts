@@ -4,6 +4,7 @@ import * as path from "node:path";
 import { randomUUID } from "node:crypto";
 import {
   DEFAULT_POLICY,
+  STORE_SCHEMA,
   type ActorCursor,
   type Envelope,
   type InboxFile,
@@ -50,6 +51,22 @@ export interface StoreConfig {
   defaultRoom: string;
   inboxTtlMs: number;
   [key: string]: unknown;
+}
+
+/**
+ * Refuse a room written by a newer build instead of half-reading its files.
+ * Missing schema means a store written before versioning: read it as 1.
+ */
+function assertStoreSchema(room: string, meta: RoomMeta | undefined): void {
+  if (!meta || typeof meta !== "object") {
+    throw new Error(`Invalid meta.json for room ${room}`);
+  }
+  const version = meta.schema ?? STORE_SCHEMA;
+  if (version > STORE_SCHEMA) {
+    throw new Error(
+      `Room ${room} was written by a newer pi-room (store schema ${version}, this build understands ${STORE_SCHEMA}); upgrade pi-room or point PI_ROOM_DIR at another store`,
+    );
+  }
 }
 
 export class CasError extends Error {
@@ -115,6 +132,7 @@ export class RoomStore {
         const now = Date.now();
         writeJsonAtomic(metaFile, {
           id: room,
+          schema: STORE_SCHEMA,
           createdAt: now,
           epoch: 1,
           state: "open",
@@ -155,6 +173,7 @@ export class RoomStore {
       const now = Date.now();
       return {
         id: room,
+        schema: STORE_SCHEMA,
         createdAt: now,
         epoch: 1,
         state: "open",
@@ -162,7 +181,11 @@ export class RoomStore {
         lastActivityAt: now,
       };
     }
-    return readJson<RoomMeta>(file, undefined as unknown as RoomMeta);
+    const meta = readJson<RoomMeta>(file, undefined as unknown as RoomMeta);
+    assertStoreSchema(room, meta);
+    // Report the effective version, so callers never have to know about the
+    // pre-versioning stores.
+    return { ...meta, schema: meta.schema ?? STORE_SCHEMA };
   }
 
   private saveMeta(room: string, update: (meta: RoomMeta) => RoomMeta): RoomMeta {
@@ -916,7 +939,10 @@ export class RoomStore {
         // A truncated or hand-edited meta.json must not become a room with an
         // undefined id: one bad file would otherwise poison status and GC.
         if (meta && typeof meta === "object" && typeof meta.id === "string" && Number.isFinite(meta.createdAt)) {
-          result.push(meta);
+          // A room from a newer build is left untouched: GC must not archive or
+          // delete files it does not understand.
+          assertStoreSchema(name, meta);
+          result.push({ ...meta, schema: meta.schema ?? STORE_SCHEMA });
         }
       } catch { /* not a room */ }
     }

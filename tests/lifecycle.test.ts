@@ -176,6 +176,35 @@ describe("pi-room lifecycle", () => {
     assert.equal(fs.existsSync(path.join(store.roomDir("default"), "actors", "phantom")), false);
   });
 
+  it("stamps the store schema and refuses a room from a newer build", () => {
+    const { store } = fixture();
+    store.ensureRoom("mine");
+    assert.equal(store.meta("mine").schema, 1, "new rooms are stamped");
+    const onDisk = JSON.parse(fs.readFileSync(path.join(store.roomDir("mine"), "meta.json"), "utf8")) as { schema?: number };
+    assert.equal(onDisk.schema, 1, "the stamp is persisted, not synthesized");
+
+    // A store written before versioning has no field and is read as schema 1.
+    store.ensureRoom("legacy");
+    const legacyFile = path.join(store.roomDir("legacy"), "meta.json");
+    const legacy = JSON.parse(fs.readFileSync(legacyFile, "utf8")) as Record<string, unknown>;
+    delete legacy.schema;
+    writeJsonAtomic(legacyFile, legacy);
+    assert.equal(store.meta("legacy").schema, 1);
+
+    // A room from a newer build is refused when addressed directly...
+    store.ensureRoom("future");
+    writeJsonAtomic(path.join(store.roomDir("future"), "meta.json"), { ...store.meta("future"), schema: 999 });
+    assert.throws(() => store.meta("future"), /newer pi-room \(store schema 999/);
+    assert.throws(() => store.ensureRoom("future"), /newer pi-room/);
+
+    // ...and left completely alone by GC, which must not archive or delete it.
+    assert.doesNotThrow(() => store.gc({ dryRun: true }));
+    assert.doesNotThrow(() => store.gc({ now: Date.now() + 30 * DAY }));
+    assert.equal(fs.existsSync(path.join(store.roomDir("future"), "meta.json")), true, "a newer room is untouched");
+    assert.ok(store.rooms().every((room) => room.id !== "future"), "and invisible to room listings");
+    assert.equal(store.meta("legacy").state, "open", "older rooms still work");
+  });
+
   it("creates the room when an actor claims a name in it", () => {
     const { store } = fixture();
     store.claim("fresh", "lead", "alpha");

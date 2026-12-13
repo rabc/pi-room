@@ -68,8 +68,17 @@ export interface RoomPolicy {
   redactLabels?: string[];
 }
 
+/**
+ * On-disk layout version. Bump it when a stored shape changes incompatibly, and
+ * handle the older file on read: rooms written by a newer build are refused
+ * rather than half-read.
+ */
+export const STORE_SCHEMA = 1;
+
 export interface RoomMeta {
   id: string;
+  /** Absent in stores written before versioning; those are read as schema 1. */
+  schema?: number;
   createdAt: number;
   epoch: number;
   state: RoomState;
