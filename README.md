@@ -22,7 +22,7 @@ delivery policies and guard hooks.
   `room: N unread · you=<name>`.
 - Host-side inbox watcher: `fs.watch` plus polling fallback, injects mail with
   `pi.sendMessage(..., deliverAs: "steer" | "followUp")`.
-- 91 tests covering delivery, receipts, claims, lifecycle and the trust boundary.
+- Tests covering delivery, receipts, claims, lifecycle and the trust boundary.
 
 ## Install
 
@@ -434,7 +434,7 @@ api.status();
 ## Tests
 
 ```bash
-npm test          # node:test, 91 tests
+npm test          # node:test
 npm run check     # syntax + tests
 ```
 
