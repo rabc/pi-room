@@ -1,7 +1,7 @@
 {
   "name": "pi-room-extension",
-  "version": "0.2.0",
-  "private": true,
+  "version": "0.1.0-alpha",
+  "private": false,
   "type": "module",
   "description": "Agent rooms for Pi: durable, addressed handoff between sessions with receipts, versioned state and a /room overlay.",
   "scripts": {
@@ -50,5 +50,14 @@
     "typebox": "^1.4.9",
     "typescript": "^7.0.2",
     "@types/node": "^24.0.0"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rabc/pi-room.git"
+  },
+  "homepage": "https://github.com/rabc/pi-room#readme",
+  "bugs": {
+    "url": "https://github.com/rabc/pi-room/issues"
+  },
+  "author": "Ricardo Carvalho"
 }

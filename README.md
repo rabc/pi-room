@@ -1,5 +1,9 @@
 # pi-room
 
+> **Alpha.** Expect breaking changes. The messaging surface is the part that has
+> been used in anger; profiles, state and lifecycle are marked experimental in
+> [Stability](#stability).
+
 A generic, reusable agent room for Pi sessions. It gives any set of sessions one
 durable, addressable channel: typed envelopes, read receipts, revisioned state,
 delivery policies and guard hooks.
@@ -20,8 +24,15 @@ delivery policies and guard hooks.
 
 ## Install
 
-The extension lives in `~/.pi/agent/extensions/pi-room/` and is discovered
-automatically. `package.json` declares `./index.ts` as its Pi extension.
+Clone into the extensions directory so Pi discovers it automatically:
+
+```bash
+git clone git@github.com:rabc/pi-room.git ~/.pi/agent/extensions/pi-room
+```
+
+`package.json` declares `./index.ts` as its Pi extension. Install the peers with
+`npm install` only if you want to run the tests or typecheck; Pi provides them at
+runtime.
 
 Environment:
 
