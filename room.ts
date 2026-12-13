@@ -206,18 +206,6 @@ export class RoomAPI {
     return undefined;
   }
 
-  leaseAcquire(room: string | undefined, resource: string, ttlMs: number) {
-    return this.store.leaseAcquire(this.roomName(room), resource, this.actor, ttlMs);
-  }
-
-  leaseRenew(room: string | undefined, resource: string, ttlMs: number) {
-    return this.store.leaseRenew(this.roomName(room), resource, this.actor, ttlMs);
-  }
-
-  leaseRelease(room: string | undefined, resource: string) {
-    return this.store.leaseRelease(this.roomName(room), resource, this.actor);
-  }
-
   /** Claim a name so mail addressed to it reaches this actor's transcript. */
   claim(name: string, room?: string) {
     return this.store.claim(this.roomName(room), name, this.actor);

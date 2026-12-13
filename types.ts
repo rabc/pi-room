@@ -98,13 +98,6 @@ export interface StateDoc {
   updatedAt: number;
 }
 
-export interface Lease {
-  resource: string;
-  owner: string;
-  acquiredAt: number;
-  expiresAt: number;
-}
-
 /** Per-inbox delivery state. One broadcast has one entry per recipient. */
 export interface RecipientReceipt {
   deliveredAt?: number;

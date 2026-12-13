@@ -2,7 +2,7 @@
  * pi-room — generic agent rooms for Pi sessions.
  *
  * Core: envelopes, idempotent inbox injection, receipts, revisioned state,
- * leases, guards and lifecycle/GC. Workflow meaning (tickets, review queues,
+ * guards and lifecycle/GC. Workflow meaning (tickets, review queues,
  * ...) lives in project-local profiles under <project>/.pi/room/.
  *
  * Everything here runs host-side: the room store and fs.watch keep working
@@ -101,7 +101,6 @@ export default function (pi: ExtensionAPI) {
         totalCount: 0,
         actors: [],
         docs: [],
-        leases: [],
         names: {},
       };
     }
@@ -153,11 +152,6 @@ export default function (pi: ExtensionAPI) {
         owner: doc.owner,
         value: doc.value,
       })),
-      leases: Object.values(status.leases).map((lease) => ({
-        resource: lease.resource,
-        owner: lease.owner,
-        expiresAt: lease.expiresAt,
-      })),
       names,
     };
   };
@@ -166,7 +160,7 @@ export default function (pi: ExtensionAPI) {
     name: "room",
     label: "Room",
     description:
-      "Message bus between agent sessions. Send, ask, reply, ack, wait, read history and status, and claim the name other sessions address you by. Omit `to` to broadcast to the room; kind defaults to `text`, and how a profile maps kinds to delivery is opaque.",
+      "Message bus between agent sessions. Send, ask, reply, ack, wait, read history and status, and claim the name other sessions address you by. Omit `to` to broadcast to the room; kind defaults to `text`, and how a profile maps kinds to delivery is opaque. The state_* and apply actions are experimental: they exist so a profile's guards can be advanced.",
     promptSnippet: "Exchange typed, receipt-tracked messages with other agent sessions through a room",
     promptGuidelines: [
       "Start with room action=identity to learn your actor id and addresses, then room action=status for unread mail before sending anything.",
@@ -218,7 +212,7 @@ export default function (pi: ExtensionAPI) {
   });
 
   pi.registerCommand("room", {
-    description: "Open the room box: chat, actors, state and leases (Esc to close)",
+    description: "Open the room box: rooms, chat, actors and state (Esc to close)",
     handler: async (args, ctx) => {
       if (args.trim() === "hide") {
         ctx.ui.setWidget?.("pi-room", undefined);

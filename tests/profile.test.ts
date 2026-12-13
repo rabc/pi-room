@@ -109,7 +109,7 @@ describe("pi-room profiles", () => {
     writeProfile(project, "release-train", `
 export default {
   name: "release-train",
-  promptHint: "Deployment requires an approval lease.",
+  promptHint: "Deployment needs an approval state document.",
   guards: [{ tool: "deploy", allowWhen: { key: "release/approval", values: ["approved"] }, reason: "Get approval" }],
 };
 `);

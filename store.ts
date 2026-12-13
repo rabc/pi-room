@@ -8,7 +8,6 @@ import {
   type ActorCursor,
   type Envelope,
   type InboxFile,
-  type Lease,
   type Receipt,
   type RoomMeta,
   type RoomPolicy,
@@ -85,16 +84,6 @@ export class CasError extends Error {
   }
 }
 
-export class LeaseError extends Error {
-  lease: Lease | undefined;
-
-  constructor(message: string, lease: Lease | undefined) {
-    super(message);
-    this.name = "LeaseError";
-    this.lease = lease;
-  }
-}
-
 /** Host-global, room-namespaced JSON store. No project or worktree files. */
 export class RoomStore {
   readonly root: string;
@@ -151,11 +140,10 @@ export class RoomStore {
       fs.writeFileSync(path.join(dir, "log.jsonl"), "");
       // An empty state doc avoids a special case in every reader.
       if (!fs.existsSync(path.join(dir, "state.json"))) writeJsonAtomic(path.join(dir, "state.json"), {});
-      if (!fs.existsSync(path.join(dir, "leases.json"))) writeJsonAtomic(path.join(dir, "leases.json"), {});
       if (!fs.existsSync(path.join(dir, "receipts.json"))) writeJsonAtomic(path.join(dir, "receipts.json"), {});
     } else {
       for (const [name] of [
-        ["log.jsonl"], ["state.json"], ["leases.json"], ["receipts.json"],
+        ["log.jsonl"], ["state.json"], ["receipts.json"],
       ] as const) {
         const target = path.join(dir, name);
         if (fs.existsSync(target)) continue;
@@ -651,7 +639,6 @@ export class RoomStore {
         try { fs.unlinkSync(path.join(this.inboxDir(room, actor), `${file.id}.json`)); } catch { /* gone */ }
       }
     });
-    this.expireLeases(room, actor);
   }
 
   /**
@@ -669,7 +656,6 @@ export class RoomStore {
       cursor.leftAt ??= Date.now();
       writeJsonAtomic(cursorFile, cursor);
     });
-    this.expireLeases(room, actor);
   }
 
   /** When the actor was last heard from: explicit heartbeat, else cursor mtime. */
@@ -758,7 +744,7 @@ export class RoomStore {
     return actions;
   }
 
-  // ---- state and leases ----------------------------------------------------
+  // ---- state --------------------------------------------------------------
 
   state(room: string): Record<string, StateDoc> {
     return readJson<Record<string, StateDoc>>(path.join(this.roomDir(room), "state.json"), {});
@@ -807,63 +793,6 @@ export class RoomStore {
       sleep(100);
     }
     return undefined;
-  }
-
-  leases(room: string): Record<string, Lease> {
-    return readJson<Record<string, Lease>>(path.join(this.roomDir(room), "leases.json"), {});
-  }
-
-  leaseAcquire(room: string, resource: string, owner: string, ttlMs: number): Lease {
-    const dir = this.roomDir(room);
-    return withLock(path.join(dir, "leases.lock"), () => {
-      const file = path.join(dir, "leases.json");
-      const leases = readJson<Record<string, Lease>>(file, {});
-      const current = leases[resource];
-      const now = Date.now();
-      if (current && current.expiresAt > now && current.owner !== owner) {
-        throw new LeaseError(`Lease ${resource} is held by ${current.owner} until ${new Date(current.expiresAt).toISOString()}`, current);
-      }
-      const lease: Lease = { resource, owner, acquiredAt: now, expiresAt: now + ttlMs };
-      leases[resource] = lease;
-      writeJsonAtomic(file, leases);
-      return lease;
-    });
-  }
-
-  leaseRenew(room: string, resource: string, owner: string, ttlMs: number): Lease {
-    const current = this.leases(room)[resource];
-    if (!current) throw new LeaseError(`No lease for ${resource}`, undefined);
-    if (current.owner !== owner) throw new LeaseError(`Lease ${resource} is held by ${current.owner}`, current);
-    return this.leaseAcquire(room, resource, owner, ttlMs);
-  }
-
-  leaseRelease(room: string, resource: string, owner: string): void {
-    const dir = this.roomDir(room);
-    withLock(path.join(dir, "leases.lock"), () => {
-      const file = path.join(dir, "leases.json");
-      const leases = readJson<Record<string, Lease>>(file, {});
-      const current = leases[resource];
-      if (!current) return;
-      if (current.owner !== owner) throw new LeaseError(`Lease ${resource} is held by ${current.owner}`, current);
-      delete leases[resource];
-      writeJsonAtomic(file, leases);
-    });
-  }
-
-  expireLeases(room: string, owner?: string): string[] {
-    const dir = this.roomDir(room);
-    return withLock(path.join(dir, "leases.lock"), () => {
-      const file = path.join(dir, "leases.json");
-      const leases = readJson<Record<string, Lease>>(file, {});
-      const expired: string[] = [];
-      const now = Date.now();
-      for (const [resource, lease] of Object.entries(leases)) {
-        if ((lease.expiresAt <= now || (owner && lease.owner === owner))) expired.push(resource);
-      }
-      for (const resource of expired) delete leases[resource];
-      if (expired.length) writeJsonAtomic(file, leases);
-      return expired;
-    });
   }
 
   // ---- lifecycle and GC ----------------------------------------------------
@@ -1043,7 +972,6 @@ export class RoomStore {
         updatedAt: doc.updatedAt,
         value: doc.value,
       }])),
-      leases: this.leases(room),
     };
   }
 

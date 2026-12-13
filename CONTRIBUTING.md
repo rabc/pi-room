@@ -25,7 +25,7 @@ CI runs the same two commands on Linux and macOS, Node 22 and 24.
 | `index.ts` | Extension wiring: tool registration, overlay, watcher, lifecycle |
 | `actions.ts` | The action list, the single source of truth for the surface |
 | `dispatch.ts` | `room` parameters to RoomAPI calls; pi-free so it is testable |
-| `store.ts` | On-disk store: envelopes, receipts, state, leases, GC |
+| `store.ts` | On-disk store: envelopes, receipts, state, GC |
 | `watcher.ts` | Inbox watcher and the per-room watcher manager |
 | `overlay.ts` | The `/room` box, pure string rendering |
 | `profile.ts`, `guards.ts` | Project-local profiles and the guard check |

@@ -169,19 +169,6 @@ describe("pi-room core", () => {
     assert.throws(() => api.reply({ messageId: "no-such-id", text: "x" }), /No message no-such-id/);
   });
 
-  it("enforces a single lease owner and release", () => {
-    const { api } = fixture();
-    const lease = api.leaseAcquire(undefined, "close/ABC-42", 1000);
-    assert.equal(lease.owner, "alpha");
-    assert.equal(lease.expiresAt > lease.acquiredAt, true);
-    assert.throws(() => {
-      const other = new RoomAPI(api.store, { actor: "beta" });
-      other.leaseAcquire(undefined, "close/ABC-42", 1000);
-    }, /held by alpha/);
-    api.leaseRelease(undefined, "close/ABC-42");
-    assert.equal(Object.keys(api.store.leases("default")).length, 0);
-  });
-
   it("compacts the log once it outgrows the configured size", () => {
     const { store, api } = fixture();
     store.ensureRoom("default", { maxLogBytes: 1_000, compactKeepLast: 3 });

@@ -40,7 +40,6 @@ function snapshot(overrides: Partial<RoomSnapshot> = {}): RoomSnapshot {
       unread: 0,
     }],
     docs: [{ key: "task/ABC-42", revision: 3, owner: "lead", value: { status: "verified" } }],
-    leases: [{ resource: "close/ABC-42", owner: "lead", expiresAt: Date.now() + 45_000 }],
     names: {
       "01a1f069-532f-77e3-8687-75d46f0fa890": "lead (coordinator)",
       "01a1f09c-f0bf-713f-b0e6-98847e069c55": "test-agent",
@@ -66,7 +65,6 @@ describe("room box overlay", () => {
     assert.match(joined, /● lead \(coordinator\) \(you\) · unread 1/);
     assert.match(joined, /○ test-agent · unread 0.*left 1h ago/);
     assert.match(joined, /task\/ABC-42@3 · lead · status=verified/);
-    assert.match(joined, /lease close\/ABC-42 → lead/);
     assert.match(joined, /Esc\/Enter\/q close/);
   });
 
@@ -109,7 +107,7 @@ describe("room box overlay", () => {
   });
 
   it("shows empty sections and honors scroll", () => {
-    const empty = renderRoomOverlay(snapshot({ messages: [], actors: [], docs: [], leases: [] }), theme, {
+    const empty = renderRoomOverlay(snapshot({ messages: [], actors: [], docs: [] }), theme, {
       width: 70,
       height: 18,
     }).join("\n");
@@ -155,7 +153,7 @@ describe("room box overlay", () => {
     assert.match(joined, /> release-train/);
     assert.match(joined, /CHAT/);
     assert.match(joined, /ACTORS/);
-    assert.match(joined, /STATE \/ LEASES/);
+    assert.match(joined, /STATE/);
     assert.ok(lines[0]?.startsWith("╭"));
     assert.ok(lines.at(-1)?.startsWith("╰"));
     for (const line of lines) assert.ok(line.length <= 80, `line too wide: ${line}`);
@@ -177,7 +175,7 @@ describe("room box overlay", () => {
     });
     const joined = renderRoomOverlay(many, theme, { width: 80, height: 20 }).join("\n");
     assert.match(joined, /ACTORS/);
-    assert.match(joined, /STATE \/ LEASES/);
+    assert.match(joined, /STATE/);
     assert.match(joined, /Esc\/q close/);
   });
 
@@ -349,7 +347,6 @@ describe("documentation example", () => {
         { actor: peer, displayName: "test-agent", aliases: [], unread: 0, leftAt: anchor - 3_600_000 },
       ],
       docs: [{ key: "ABC-42", revision: 3, owner: "lead", value: { status: "verified" } }],
-      leases: [{ resource: "ABC-42", owner: "lead", expiresAt: anchor + 45_000 }],
       names: { [me]: "SwiftRaven", [peer]: "test-agent" },
     }, theme, { width: 110, height: 22, now: anchor });
 

@@ -52,7 +52,7 @@ room action=history room=<room> limit=20
 ```
 
 `/room` opens a bordered read-only box with three panes: rooms, chat, and
-actors plus state/leases. `Esc`/`Enter`/`q` close it, `tab` cycles panes, `↑↓`
+actors plus state. `Esc`/`Enter`/`q` close it, `tab` cycles panes, `↑↓`
 moves inside the focused pane, `[`/`]` switch rooms, `r` refreshes, `c` closes
 the room and `k` kicks the selected actor. Below 60 columns it is one column.
 The footer shows `room: N unread · you=<name>`.

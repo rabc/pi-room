@@ -43,7 +43,6 @@ export interface RoomSnapshot {
     unread: number;
   }>;
   docs: Array<{ key: string; revision: number; owner?: string; value: unknown }>;
-  leases: Array<{ resource: string; owner: string; expiresAt: number }>;
   names: Record<string, string>;
 }
 
@@ -188,7 +187,6 @@ export function renderRoomOverlay(
   });
   const stateLines = [
     ...snapshot.docs.map((doc) => `${doc.key}@${doc.revision}${doc.owner ? ` · ${doc.owner}` : ""} · ${valueSummary(doc.value)}`),
-    ...snapshot.leases.map((lease) => `lease ${lease.resource} → ${lease.owner} · ${age(lease.expiresAt, options.now)}`),
   ];
 
   // Header, 2 info rows, 3 separators, 3 headings, legend and bottom border.
@@ -214,7 +212,7 @@ export function renderRoomOverlay(
   ];
   lines.push(separator(), line("ACTORS", "accent"));
   lines.push(...(visibleActors.length ? visibleActors.map((entry) => line(entry)) : [line("(none)", "muted")]));
-  lines.push(separator(), line("STATE / LEASES", "accent"));
+  lines.push(separator(), line("STATE", "accent"));
   lines.push(...(visibleState.length ? visibleState.map((entry) => line(entry)) : [line("(empty)", "muted")]));
   lines.push(line("Esc/Enter/q close · ↑↓ navigate · r refresh · tab pane · [ ] rooms · 1-9 actor · k kick · c close room", "muted"));
   lines.push(footer);
@@ -410,7 +408,7 @@ function renderWideLayout(
   const middle: string[] = [identity, stats, "", "CHAT", ...shownChat];
   while (middle.length < paneRows) middle.push("");
 
-  // Right column: actors of the selected room, then state and leases.
+  // Right column: actors of the selected room, then state.
   const actorLines = snapshot.actors.map((actor) => {
     const presence = actor.leftAt ? "○" : "●";
     const suffix = actor.leftAt ? ` · left ${age(actor.leftAt, options.now)}` : "";
@@ -420,7 +418,6 @@ function renderWideLayout(
   });
   const stateLines = [
     ...snapshot.docs.map((doc) => `${doc.key}@${doc.revision}${doc.owner ? ` · ${doc.owner}` : ""} · ${valueSummary(doc.value)}`),
-    ...snapshot.leases.map((lease) => `lease ${lease.resource} → ${lease.owner} · ${age(lease.expiresAt, options.now)}`),
   ];
   const rightBudget = Math.max(2, paneRows - 3); // heading, blank, state heading
   const stateBudget = Math.max(1, Math.min(stateLines.length || 1, Math.floor(rightBudget * 0.25)));
@@ -431,7 +428,7 @@ function renderWideLayout(
   const actorHeading = actorLines.length ? `ACTORS ${selectedActor + 1}/${actorLines.length}` : "ACTORS";
   const right: string[] = [actorHeading];
   right.push(...(visibleActors.length ? visibleActors : ["(none)"]));
-  right.push("", "STATE / LEASES");
+  right.push("", "STATE");
   right.push(...(visibleState.length ? visibleState : ["(empty)"]));
   while (right.length < paneRows) right.push("");
 

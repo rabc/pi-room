@@ -8,7 +8,7 @@ describe("room action dispatch", () => {
   it("rejects an action that is not in the surface", async () => {
     const { api } = fixture();
     await assert.rejects(() => dispatch(api, { action: "delete" }), /Unknown action delete/);
-    await assert.rejects(() => dispatch(api, { action: "lease_acquire" }), /Unknown action lease_acquire/);
+    await assert.rejects(() => dispatch(api, { action: "teleport" }), /Unknown action teleport/);
   });
 
   it("applies send defaults and reports where the envelope went", async () => {

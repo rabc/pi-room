@@ -2,7 +2,7 @@
 
 A generic, reusable agent room for Pi sessions. It gives any set of sessions one
 durable, addressable channel: typed envelopes, read receipts, revisioned state,
-leases, delivery policies and guard hooks.
+delivery policies and guard hooks.
 
 ## What you get
 
@@ -10,7 +10,7 @@ leases, delivery policies and guard hooks.
   `ask`, `reply`, `ack`, `wait`, `history`, `claim`, `release`, `adopt`, `rooms`,
   plus versioned state (`state_get`, `state_commit`, `apply`) so a profile's
   guards can be advanced from the transcript.
-- `/room` — opens a bordered box with rooms, chat, actors, state and leases.
+- `/room` — opens a bordered box with rooms, chat, actors and state.
   `Esc`/`Enter`/`q` closes, `tab` cycles panes, `↑↓` moves inside the focused
   pane, `[`/`]` switch rooms and `r` refreshes. The status bar stays compact:
   `room: N unread · you=<name>`.
@@ -94,7 +94,6 @@ room action=ack messageId=<id>
     meta.json                schema, createdAt, epoch, state, policy
     log.jsonl                append-only envelopes (locked, compactable)
     state.json               revisioned docs
-    leases.json              TTL resource leases
     receipts.json            sent / delivered / injected / acked
     actors/<actor>/inbox/<id>.json
     actors/<actor>/cursor.json
@@ -112,8 +111,8 @@ State commits are **compare-and-swap** (CAS): each document carries a `revision`
 and a write must state the revision it read. If the document moved in the
 meantime the write is rejected and the current revision is returned, so two
 agents reading revision 2 and both writing cannot silently erase each other —
-the loser is told to re-read. Leases belong to one owner at a time. GC is elected
-with `gc.lock`, triggered at session start and hourly.
+the loser is told to re-read. GC is elected with `gc.lock`, triggered at session
+start and hourly.
 
 ## Profiles
 
@@ -165,9 +164,9 @@ this actor sent or received mail is restored automatically.
 │> test-room-2         │room: open · task-flow · 7d · 1 unread · 4/5 in   │● SwiftRaven (you) · 1 · as lead  │
 │  design-review       │                                                  │○ test-agent · 0 · left 1h ago    │
 │                      │CHAT                                              │                                  │
-│                      │  22:14 SwiftRaven → test-agent · question        │STATE / LEASES                    │
+│                      │  22:14 SwiftRaven → test-agent · question        │STATE                             │
 │                      │      Is ABC-42 ready to merge?                   │ABC-42@3 · lead · status=verified │
-│                      │  22:16 test-agent → SwiftRaven · answer          │lease ABC-42 → lead · in 45s      │
+│                      │  22:16 test-agent → SwiftRaven · answer          │                                  │
 │                      │      Yes: commit abc123, checks green.           │                                  │
 │                      │      ↳ m1                                        │                                  │
 │                      │● 22:22 test-agent → SwiftRaven · artifact        │                                  │
@@ -184,7 +183,7 @@ this actor sent or received mail is restored automatically.
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
-Three panes: rooms, then identity plus chat, then actors and state/leases.
+Three panes: rooms, then identity plus chat, then actors and state.
 `tab` cycles which pane the arrows drive, `[` and `]` switch rooms, `r` reloads,
 `c` closes the room and `k` kicks the selected actor. Below 60 columns it
 collapses to a single column with the same content.
@@ -251,8 +250,8 @@ message means it is in this session's context; `store.ack(..., "acked")` records
 the weaker timestamp. Either way the ids are deduplicated, so acking twice is a
 no-op.
 
-On `session_shutdown` the actor is marked `left` and its leases expire, but its
-**inbox is left in place**: a restart rejoins the room and drains whatever
+On `session_shutdown` the actor is marked `left`, but its **inbox is left in
+place**: a restart rejoins the room and drains whatever
 arrived while the session was down. Undelivered mail is dead-lettered only when
 nobody is coming back — a kick, a room seal, or the sweep after the configured
 TTL. The sweep dead-letters before it removes a departed actor's directory, so
@@ -330,6 +329,19 @@ Per-room policy lives in `meta.json` (`graceMs`, `maxAgeMs`, `maxIdleMs`,
 const actions = new RoomStore().gc({ dryRun: true });
 ```
 
+## Stability
+
+| Surface | Status |
+| --- | --- |
+| `send`, `ask`, `reply`, `ack`, `wait`, `history`, `status`, `identity`, `name`, `claim`, `release`, `adopt`, `rooms` | stable |
+| Inbox watcher, delivery policies, addressing and dead-letter recovery, the `/room` box | stable |
+| `state_get`, `state_commit`, `apply`, and project profiles (`promptHint`, `delivery`, `guards`, `promptSnippets`) | experimental — tested, but driven by almost nobody yet, so the shape may change |
+| Lifecycle (`close`, `reopen`, `pin`, `delete`, `kick`, `gc`) | experimental, reachable only through `RoomAPI` |
+
+Resource leases were removed in 0.2.0: they had no tool action and no recorded
+use, and a lease is expressible as a state document. `state_json` in an existing
+store is ignored rather than migrated.
+
 ## The agent contract
 
 `skills/pi-room/SKILL.md` is what a Pi agent reads: identity, addressing,
@@ -385,8 +397,8 @@ is race-safe too. Because a stale write is rejected rather than applied, a
 guard can never act on a state it did not actually observe. `apply` is the only
 way to run a profile's `reduce`, and it CAS-commits every document that changed.
 
-Lifecycle (`close`, `reopen`, `pin`, `delete`, `kick`, `gc`) and leases have no
-tool action. They are driven from `RoomAPI` when you embed the store in your own
+Lifecycle (`close`, `reopen`, `pin`, `delete`, `kick`, `gc`) has no tool
+action. They are driven from `RoomAPI` when you embed the store in your own
 harness; the extension itself only closes a room from the box (`c`) or GC.
 
 ## Embedding
