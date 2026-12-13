@@ -80,6 +80,18 @@ export async function dispatch(api: RoomAPI, p: Params, options: DispatchOptions
     case "state_commit":
       if (!p.key) throw new Error("state_commit requires key");
       return api.stateCommit(room, p.key, p.expectedRevision ?? 0, p.value);
+    case "reopen":
+      return api.reopen(room);
+    case "pin": {
+      const until = p.until;
+      // A pin that lapses needs a real timestamp: NaN would never come due.
+      if (until !== undefined && (typeof until !== "number" || !Number.isFinite(until))) {
+        throw new Error("pin until must be a unix millisecond timestamp");
+      }
+      return api.pin(room, until);
+    }
+    case "unpin":
+      return api.unpin(room);
     case "rooms":
       return api.rooms();
     default:

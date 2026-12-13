@@ -214,7 +214,7 @@ export function renderRoomOverlay(
   lines.push(...(visibleActors.length ? visibleActors.map((entry) => line(entry)) : [line("(none)", "muted")]));
   lines.push(separator(), line("STATE", "accent"));
   lines.push(...(visibleState.length ? visibleState.map((entry) => line(entry)) : [line("(empty)", "muted")]));
-  lines.push(line("Esc/Enter/q close · ↑↓ navigate · r refresh · tab pane · [ ] rooms · 1-9 actor · k kick · c close room", "muted"));
+  lines.push(line("Esc/Enter/q close · ↑↓ navigate · r refresh · tab pane · [ ] rooms · 1-9 actor · k kick · c close room · o reopen · p pin", "muted"));
   lines.push(footer);
 
   return lines.slice(0, height);
@@ -233,6 +233,8 @@ export interface RoomOverlayOptions {
   onSwitchRoom?: (room: string) => void;
   onKick?: (actor: string) => void;
   onCloseRoom?: () => void;
+  onReopen?: () => void;
+  onPin?: (pinned: boolean) => void;
 }
 
 /** Minimal Focusable component for ctx.ui.custom(..., { overlay: true }). */
@@ -306,6 +308,13 @@ export class RoomOverlay {
       }
     } else if (data === "c" || data === "C") {
       this.options.onCloseRoom?.();
+      this.snapshot = this.options.getSnapshot();
+    } else if (data === "o" || data === "O") {
+      // Only a closing room has something to reopen; anything else is a no-op.
+      if (this.snapshot.state === "closing") this.options.onReopen?.();
+      this.snapshot = this.options.getSnapshot();
+    } else if (data === "p" || data === "P") {
+      this.options.onPin?.(!this.snapshot.pinned);
       this.snapshot = this.options.getSnapshot();
     }
     this.options.tui?.requestRender();
@@ -451,7 +460,7 @@ function renderWideLayout(
   }
   // Full-width key legend, below every pane.
   lines.push(`${border("├")}${"─".repeat(inner)}${border("┤")}`);
-  const footer = `Esc/q close · ${hint} · [ ] rooms · r refresh · c close`;
+  const footer = `Esc/q close · ${hint} · [ ] rooms · r refresh · c close · o reopen · p pin`;
   lines.push(`${border("│")}${padRight(` ${footer}`, inner)}${border("│")}`);
   lines.push(`${border("╰")}${"─".repeat(inner)}${border("╯")}`);
   return lines.slice(0, height);

@@ -92,6 +92,37 @@ describe("room action dispatch", () => {
     assert.equal(identity.room, "other");
   });
 
+  it("reopens a closing room, and refuses one that already sealed", async () => {
+    const { store, api } = fixture();
+    api.send({ to: "beta", kind: "text", text: "hi" });
+    api.close("default", "manual");
+    const reopened = await dispatch(api, { action: "reopen" }) as { state: string; epoch: number };
+    assert.equal(reopened.state, "open");
+    assert.equal(reopened.epoch, 2, "reopening starts a new epoch");
+
+    api.close("default", "manual");
+    store.transition("default", "closing", "sealed");
+    await assert.rejects(() => dispatch(api, { action: "reopen" }), /is sealed, expected closing/);
+  });
+
+  it("pins a room until a timestamp and unpins it", async () => {
+    const { store, api } = fixture();
+    store.ensureRoom("default");
+    const until = Date.now() + 86_400_000;
+    const pinned = await dispatch(api, { action: "pin", until }) as { policy: { pinned: boolean; pinUntil?: number } };
+    assert.equal(pinned.policy.pinned, true);
+    assert.equal(pinned.policy.pinUntil, until);
+
+    const open = await dispatch(api, { action: "pin" }) as { policy: { pinned: boolean; pinUntil?: number } };
+    assert.equal(open.policy.pinned, true, "omitting until pins indefinitely");
+    assert.equal(open.policy.pinUntil, undefined);
+
+    const unpinned = await dispatch(api, { action: "unpin" }) as { policy: { pinned: boolean } };
+    assert.equal(unpinned.policy.pinned, false);
+
+    await assert.rejects(() => dispatch(api, { action: "pin", until: "soon" }), /unix millisecond timestamp/);
+  });
+
   it("never lets an actor name escape the store directory", async () => {
     const { api } = fixture();
     // Recipients are path components; a traversal attempt must not create files.

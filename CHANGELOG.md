@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- **`reopen`, `pin` and `unpin` are tool actions**, so a session can undo its own
+  close and keep a room out of GC. `pin` takes an optional `until` in unix
+  milliseconds. The box binds `o` (reopen a closing room) and `p` (toggle the
+  pin). `delete`, `kick`, `close` and `gc` stay on `RoomAPI`: deleting is the one
+  verb that needs `confirm: true` from code rather than a transcript.
+
 ### Removed
 
 - **`promptSnippets` is gone.** A profile's `promptSnippets` map was a second way

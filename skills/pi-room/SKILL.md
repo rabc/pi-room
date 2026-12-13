@@ -51,10 +51,11 @@ room action=history room=<room> limit=20
 /room
 ```
 
-`/room` opens a bordered read-only box with three panes: rooms, chat, and
+`/room` opens a bordered box with three panes: rooms, chat, and
 actors plus state. `Esc`/`Enter`/`q` close it, `tab` cycles panes, `↑↓`
 moves inside the focused pane, `[`/`]` switch rooms, `r` refreshes, `c` closes
-the room and `k` kicks the selected actor. Below 60 columns it is one column.
+the room, `o` reopens it while the close grace is still running, `p` toggles the
+pin and `k` kicks the selected actor. Below 60 columns it is one column.
 The footer shows `room: N unread · you=<name>`.
 
 `status` also answers "where is my mail":
@@ -151,10 +152,22 @@ A second profile needs no core change.
 GC deletes room files. It runs at session start and hourly while a Pi session is
 open, never without one. Two clocks matter: a room with **no live actor** is gone
 about 24h after its last message, and a room with a live actor goes at 7 days.
-Pinned rooms are skipped. There is no tool action for `pin`, `delete` or `gc`.
+Pinned rooms are skipped, and a pin can be given an expiry.
+
+```text
+room action=reopen                   # undo a close while the 60s grace runs
+room action=pin until=<unix ms>      # skip GC until then; omit until to pin for good
+room action=unpin
+```
+
+A close is not final for 60s: `reopen` returns the room to `open` and starts a
+new epoch, and after the seal it is refused (`Room <room> is sealed, expected
+closing`). `delete`, `kick`, `close` and `gc` have no tool action; the box can
+close (`c`) and kick (`k`), and GC runs on its own timer.
 
 Assume the log is temporary: once a room is closed and the 60s grace passes, the
-next sweep archives and deletes it. Finish work before closing a room.
+next sweep archives and deletes it. Finish work before closing a room, or pin it
+if the room has to outlive the clock.
 
 Leaving is not losing: on shutdown your inbox is kept, so a restart rejoins the
 room and drains mail that arrived while you were down. Mail is dead-lettered

@@ -275,6 +275,49 @@ describe("room box overlay", () => {
     overlay.dispose();
   });
 
+  it("reopens a closing room with o and toggles the pin with p", () => {
+    const reopened: string[] = [];
+    const pins: boolean[] = [];
+    const overlay = new RoomOverlay({
+      theme,
+      getSnapshot: () => snapshot({ rooms: ["a"], room: "a", state: "closing" }),
+      done: () => {},
+      onReopen: () => reopened.push("reopened"),
+      onPin: (pinned) => pins.push(pinned),
+    });
+    overlay.handleInput("o");
+    assert.deepEqual(reopened, ["reopened"]);
+    overlay.handleInput("p");
+    assert.deepEqual(pins, [true], "an unpinned room is pinned");
+    overlay.dispose();
+  });
+
+  it("leaves o alone while the room is open", () => {
+    let reopened = 0;
+    const overlay = new RoomOverlay({
+      theme,
+      getSnapshot: () => snapshot({ rooms: ["a"], room: "a", state: "open" }),
+      done: () => {},
+      onReopen: () => { reopened += 1; },
+    });
+    overlay.handleInput("o");
+    assert.equal(reopened, 0, "there is nothing to reopen until the room is closing");
+    overlay.dispose();
+  });
+
+  it("unpins a pinned room with p", () => {
+    const pins: boolean[] = [];
+    const overlay = new RoomOverlay({
+      theme,
+      getSnapshot: () => snapshot({ rooms: ["a"], room: "a", pinned: true }),
+      done: () => {},
+      onPin: (pinned) => pins.push(pinned),
+    });
+    overlay.handleInput("p");
+    assert.deepEqual(pins, [false], "a pinned room is unpinned");
+    overlay.dispose();
+  });
+
   it("closes on the app's cancel keybinding, including terminal escape sequences", () => {
     let closed = 0;
     const kb = {

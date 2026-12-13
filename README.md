@@ -18,7 +18,8 @@ delivery policies and guard hooks.
   be advanced from the transcript.
 - `/room` — opens a bordered box with rooms, chat, actors and state.
   `Esc`/`Enter`/`q` closes, `tab` cycles panes, `↑↓` moves inside the focused
-  pane, `[`/`]` switch rooms and `r` refreshes. The status bar stays compact:
+  pane, `[`/`]` switch rooms, `r` refreshes, `c` closes the room, `o` reopens a
+  closing one and `p` pins it. The status bar stays compact:
   `room: N unread · you=<name>`.
 - Host-side inbox watcher: `fs.watch` plus polling fallback, injects mail with
   `pi.sendMessage(..., deliverAs: "steer" | "followUp")`.
@@ -156,7 +157,8 @@ names; no core edit is needed for a second profile.
 
 ## Room box and client name
 
-`/room` opens a read-only boxed overlay over the transcript.
+`/room` opens a boxed overlay over the transcript. It reads the room and can
+change it from the keyboard: `c` close, `o` reopen, `p` pin, `k` kick.
 The title shows only this session's current room. Without `PI_ROOM` and before
 any room call, it says `room (no active room)` instead of assuming `default`.
 Passing `room=<name>` to a room tool, or receiving injected mail in a room,
@@ -184,14 +186,15 @@ this actor sent or received mail is restored automatically.
 │                      │                                                  │                                  │
 │                      │                                                  │                                  │
 ├────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ Esc/q close · ↑↓ room · tab chat · [ ] rooms · r refresh · c close                                         │
+│ Esc/q close · ↑↓ room · tab chat · [ ] rooms · r refresh · c close · o reopen · p pin                      │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
 Three panes: rooms, then identity plus chat, then actors and state.
 `tab` cycles which pane the arrows drive, `[` and `]` switch rooms, `r` reloads,
-`c` closes the room and `k` kicks the selected actor. Below 60 columns it
-collapses to a single column with the same content.
+`c` closes the room and `k` kicks the selected actor. `o` undoes a close while
+the 60s grace is still running, and `p` toggles the pin that keeps GC off the
+room. Below 60 columns it collapses to a single column with the same content.
 
 The ACTORS pane lists only actors with messages, mail or an alias in the
 current room (plus you); stale inbox directories stay visible in
@@ -346,7 +349,8 @@ const actions = new RoomStore().gc({ dryRun: true });
 | `send`, `ask`, `reply`, `ack`, `history`, `status`, `identity`, `name`, `claim`, `release`, `adopt`, `rooms` | stable |
 | Inbox watcher, delivery policies, addressing and dead-letter recovery, the `/room` box | stable |
 | `state_get`, `state_commit` and project profiles (`promptHint`, `delivery`, `guards`) | experimental — tested, but driven by almost nobody yet, so the shape may change |
-| Lifecycle (`close`, `reopen`, `pin`, `delete`, `kick`, `gc`) | experimental, reachable only through `RoomAPI` |
+| `reopen`, `pin`, `unpin`, and the box's `o`/`p` keys | experimental — new, so the shape may still change |
+| Lifecycle (`close`, `kick`, `gc`, `delete`) | experimental, reachable only through `RoomAPI` (plus `c` and `k` in the box) |
 
 Resource leases were removed in 0.2.0: they had no tool action and no recorded
 use, and a lease is expressible as a state document. `state_json` in an existing
@@ -381,8 +385,9 @@ The short version: one user, one machine, no authentication. See
 - Redaction of `token`, `secret`, `password`, `authorization` and `credential`
   labels applies to archive snapshots.
 - Deleting a room is not a tool action. `RoomAPI.delete(room, confirm)` requires
-  `confirm: true` explicitly, and the extension itself only closes a room from the
-  box or lets GC retire it.
+  `confirm: true` explicitly, and GC retires rooms on its own timer. The extension
+  offers the reversible lifecycle only: `close`/`reopen` and `pin`/`unpin`, from
+  the box (`c`, `o`, `p`) or as tool actions.
 
 ## State documents
 
@@ -404,9 +409,19 @@ room failed: CAS conflict for ABC-42: expected 2, found 3
 is race-safe too. Because a stale write is rejected rather than applied, a
 guard can never act on a state it did not actually observe.
 
-Lifecycle (`close`, `reopen`, `pin`, `delete`, `kick`, `gc`) has no tool
-action. They are driven from `RoomAPI` when you embed the store in your own
-harness; the extension itself only closes a room from the box (`c`) or GC.
+`reopen`, `pin` and `unpin` are tool actions:
+
+```text
+room action=reopen                      # undo a close while the 60s grace runs
+room action=pin until=1767225600000     # skip GC until that timestamp
+room action=pin                         # pin indefinitely
+room action=unpin
+```
+
+`pin` returns the room's meta, so `policy.pinned` and `policy.pinUntil` are the
+confirmation. `delete`, `kick`, `close` and `gc` stay on `RoomAPI`: the box can
+close (`c`) and kick (`k`), deleting needs `confirm: true` from code, and GC runs
+on its own timer.
 
 ## Embedding
 

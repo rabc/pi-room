@@ -65,6 +65,7 @@ export default function (pi: ExtensionAPI) {
   const roomScopedActions = new Set<Action>([
     "identity", "name", "status", "send", "ask", "reply", "ack", "history",
     "claim", "release", "adopt", "state_get", "state_commit",
+    "reopen", "pin", "unpin",
   ]);
 
   const noteRoom = (action: Action, explicit?: string) => {
@@ -199,6 +200,7 @@ export default function (pi: ExtensionAPI) {
       key: Type.Optional(Type.String({ description: "State document key for state_get and state_commit" })),
       value: Type.Optional(Type.Any({ description: "State document value" })),
       expectedRevision: Type.Optional(Type.Number({ description: "Revision you last read; 0 when creating the document" })),
+      until: Type.Optional(Type.Number({ description: "Pin expiry for action=pin, unix milliseconds; omit to pin indefinitely" })),
     }),
     async execute(_toolCallId, params, _signal, _onUpdate, _ctx) {
       const p = params as Record<string, any>;
@@ -239,6 +241,13 @@ export default function (pi: ExtensionAPI) {
           onSwitchRoom: (nextRoom) => { sessionRoom = nextRoom; refreshStatus(); },
           onKick: (actor) => { try { api.kick(sessionRoom, actor); ctx.ui.notify?.(`kicked ${actor}`, "info"); } catch (error) { ctx.ui.notify?.(String(error), "warning"); } },
           onCloseRoom: () => { try { api.close(sessionRoom, "manual"); ctx.ui.notify?.(`closed ${sessionRoom}`, "info"); } catch (error) { ctx.ui.notify?.(String(error), "warning"); } },
+          onReopen: () => { try { api.reopen(sessionRoom); ctx.ui.notify?.(`reopened ${sessionRoom}`, "info"); } catch (error) { ctx.ui.notify?.(String(error), "warning"); } },
+          onPin: (pinned) => {
+            try {
+              if (pinned) api.pin(sessionRoom); else api.unpin(sessionRoom);
+              ctx.ui.notify?.(`${pinned ? "pinned" : "unpinned"} ${sessionRoom}`, "info");
+            } catch (error) { ctx.ui.notify?.(String(error), "warning"); }
+          },
         }),
         { overlay: true, overlayOptions: { width: "80%", minWidth: 50 } },
       );
