@@ -126,14 +126,11 @@ since. That is what makes them safe to share between sessions.
 ```text
 room action=state_get    key=<key>
 room action=state_commit key=<key> expectedRevision=<n> value={...}
-room action=apply messageId=<id>
 ```
 
 Read before you commit: a stale `expectedRevision` is rejected with the current
 revision (`CAS conflict for <key>: expected 2, found 3`), so re-read and retry
 with the revision you just saw. `expectedRevision=0` creates the document.
-`apply` runs the loaded profile's reducer over one envelope and CAS-commits
-every document that changed.
 
 A profile's guards apply to your own tool calls and can block one with a reason
 derived from that state, e.g. `task_close` requires a verified task. If a tool
@@ -142,8 +139,8 @@ call is blocked, advance the named state doc instead of bypassing the guard.
 ## 6. Profiles
 
 A project-local profile lives at `<project>/.pi/room/profile.ts` (or `profile.js`).
-It declares `name`, `promptHint`, optional `reduce`, `guards` and `delivery`. Core
-ships with no workflow vocabulary.
+It declares `name`, `promptHint`, optional `guards` and `delivery`. Core ships
+with no workflow vocabulary.
 
 A profile loads automatically at session start for a trusted project; there is
 no tool action to load one, and no tool parameter can override the trust check.

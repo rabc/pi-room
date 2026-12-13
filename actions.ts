@@ -8,7 +8,7 @@
 export const ACTIONS = [
   "identity", "name", "status", "send", "ask", "reply", "ack",
   "wait", "history", "claim", "release", "adopt", "rooms",
-  "state_get", "state_commit", "apply",
+  "state_get", "state_commit",
 ] as const;
 
 export type Action = (typeof ACTIONS)[number];

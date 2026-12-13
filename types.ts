@@ -132,7 +132,6 @@ export interface Guard {
 export interface RoomProfile {
   name: string;
   promptHint: string;
-  reduce?: (env: Envelope, doc: Record<string, StateDoc>) => Record<string, StateDoc>;
   guards?: Guard[];
   delivery?: Array<{ kind: string; policy: Delivery }>;
 }

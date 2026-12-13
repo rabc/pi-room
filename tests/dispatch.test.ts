@@ -48,7 +48,6 @@ describe("room action dispatch", () => {
       [{ action: "claim" }, /claim requires name/],
       [{ action: "release" }, /release requires name/],
       [{ action: "adopt" }, /adopt requires the message id/],
-      [{ action: "apply" }, /apply requires the message id/],
       [{ action: "state_get" }, /state_get requires key/],
       [{ action: "state_commit" }, /state_commit requires key/],
     ] as const) {
@@ -91,29 +90,6 @@ describe("room action dispatch", () => {
     assert.equal(api.history().length, 0);
     const identity = await dispatch(api, { action: "identity" }, { room: "other" }) as { room: string };
     assert.equal(identity.room, "other");
-  });
-
-  it("explains a missing reducer instead of silently doing nothing", async () => {
-    const { api } = fixture();
-    const sent = await dispatch(api, { action: "send", to: "beta", kind: "text", text: "x" }) as { id: string };
-    await assert.rejects(() => dispatch(api, { action: "apply", messageId: sent.id }), /has no reducer/);
-  });
-
-  it("runs a profile reducer and commits the documents it changed", async () => {
-    const { api } = fixture();
-    api.profile = {
-      name: "task-flow",
-      promptHint: "",
-      reduce: (env, docs) => {
-        const key = `task/${env.labels?.ref ?? "unknown"}`;
-        return { ...docs, [key]: { key, revision: (docs[key]?.revision ?? 0) + 1, value: { status: "verified" }, updatedAt: Date.now() } };
-      },
-    };
-    const sent = await dispatch(api, { action: "send", to: "beta", kind: "artifact", labels: { ref: "ABC-42" }, text: "done" }) as { id: string };
-    const changed = await dispatch(api, { action: "apply", messageId: sent.id }) as Array<{ key: string; revision: number }>;
-    assert.equal(changed.length, 1);
-    assert.equal(changed[0]?.key, "task/ABC-42");
-    assert.equal((await dispatch(api, { action: "state_get", key: "task/ABC-42" }) as { revision: number }).revision, 1);
   });
 
   it("never lets an actor name escape the store directory", async () => {

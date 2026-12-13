@@ -14,8 +14,8 @@ delivery policies and guard hooks.
 
 - `room` tool with the messaging surface: `identity`, `name`, `status`, `send`,
   `ask`, `reply`, `ack`, `wait`, `history`, `claim`, `release`, `adopt`, `rooms`,
-  plus versioned state (`state_get`, `state_commit`, `apply`) so a profile's
-  guards can be advanced from the transcript.
+  plus versioned state (`state_get`, `state_commit`) so a profile's guards can
+  be advanced from the transcript.
 - `/room` — opens a bordered box with rooms, chat, actors and state.
   `Esc`/`Enter`/`q` closes, `tab` cycles panes, `↑↓` moves inside the focused
   pane, `[`/`]` switch rooms and `r` refreshes. The status bar stays compact:
@@ -144,12 +144,6 @@ export default {
     reason: "Verify the task before closing it",
   }],
   delivery: [{ kind: "artifact", policy: "hold" }],
-  reduce(env, docs) {
-    const key = `task/${env.labels?.ref ?? "unknown"}`;
-    const phase = env.labels?.phase;
-    const status = phase === "implemented" ? "in_review" : "verified";
-    return { ...docs, [key]: { key, revision: (docs[key]?.revision ?? 0) + 1, value: { status }, updatedAt: Date.now() } };
-  },
 };
 ```
 
@@ -157,9 +151,8 @@ export default {
 resolved from the tool input (`${ref}` for `task_close`, `${name}` for a
 resource removal). Permitted values are its
 `status`/`state`/`phase` (or its whole string value). A blocked tool returns the
-profile's own reason. `reduce` runs via `room action=apply messageId=<id>` and
-CAS-commits every changed document, so guards can be advanced from a transcript
-alone. No core edit is needed for a second profile.
+profile's own reason. The guard is advanced by committing the state document it
+names; no core edit is needed for a second profile.
 
 ## Room box and client name
 
@@ -352,7 +345,7 @@ const actions = new RoomStore().gc({ dryRun: true });
 | --- | --- |
 | `send`, `ask`, `reply`, `ack`, `wait`, `history`, `status`, `identity`, `name`, `claim`, `release`, `adopt`, `rooms` | stable |
 | Inbox watcher, delivery policies, addressing and dead-letter recovery, the `/room` box | stable |
-| `state_get`, `state_commit`, `apply`, and project profiles (`promptHint`, `delivery`, `guards`) | experimental — tested, but driven by almost nobody yet, so the shape may change |
+| `state_get`, `state_commit` and project profiles (`promptHint`, `delivery`, `guards`) | experimental — tested, but driven by almost nobody yet, so the shape may change |
 | Lifecycle (`close`, `reopen`, `pin`, `delete`, `kick`, `gc`) | experimental, reachable only through `RoomAPI` |
 
 Resource leases were removed in 0.2.0: they had no tool action and no recorded
@@ -405,14 +398,11 @@ room action=state_commit key=ABC-42 expectedRevision=2 value={"status":"verified
 
 room action=state_commit key=ABC-42 expectedRevision=2 value={"status":"done"}
 room failed: CAS conflict for ABC-42: expected 2, found 3
-
-room action=apply messageId=<id>               # runs the profile's reducer over the envelope
 ```
 
 `expectedRevision=0` means "this document should not exist yet", so creating one
 is race-safe too. Because a stale write is rejected rather than applied, a
-guard can never act on a state it did not actually observe. `apply` is the only
-way to run a profile's `reduce`, and it CAS-commits every document that changed.
+guard can never act on a state it did not actually observe.
 
 Lifecycle (`close`, `reopen`, `pin`, `delete`, `kick`, `gc`) has no tool
 action. They are driven from `RoomAPI` when you embed the store in your own

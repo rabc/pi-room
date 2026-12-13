@@ -38,9 +38,6 @@ export async function loadProfile(options: LoadProfileOptions): Promise<RoomProf
 }
 
 function validateProfile(profile: RoomProfile): void {
-  if (profile.reduce !== undefined && typeof profile.reduce !== "function") {
-    throw new Error(`Profile ${profile.name}: reduce must be a function`);
-  }
   if (profile.guards && !Array.isArray(profile.guards)) throw new Error(`Profile ${profile.name}: guards must be an array`);
   for (const guard of profile.guards ?? []) {
     if (!guard.tool || !guard.allowWhen?.key || !Array.isArray(guard.allowWhen.values) || !guard.reason) {
@@ -59,7 +56,6 @@ export interface ProfileInfo {
   promptHint?: string;
   guards?: Array<{ tool: string; key: string; values: string[]; reason: string }>;
   delivery?: Array<{ kind: string; policy: Delivery }>;
-  reducer?: boolean;
 }
 
 export function profileInfo(profile: RoomProfile | undefined): ProfileInfo {
@@ -75,7 +71,6 @@ export function profileInfo(profile: RoomProfile | undefined): ProfileInfo {
       reason: guard.reason,
     })),
     delivery: profile.delivery ?? [],
-    reducer: typeof profile.reduce === "function",
   };
 }
 

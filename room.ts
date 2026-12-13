@@ -242,21 +242,6 @@ export class RoomAPI {
     return this.store.adopt(this.roomName(room), messageId, this.actor);
   }
 
-  /** Run the profile's reducer against current docs and CAS every changed key. */
-  apply(room: string | undefined, env: Envelope): StateDoc[] {
-    if (!this.profile?.reduce) throw new Error(`Profile ${this.profile?.name ?? "(none)"} has no reducer`);
-    const roomName = this.roomName(room);
-    const before = this.store.state(roomName);
-    const after = this.profile.reduce(env, before);
-    const changed: StateDoc[] = [];
-    for (const [key, doc] of Object.entries(after)) {
-      const current = before[key];
-      if (current && JSON.stringify(current.value) === JSON.stringify(doc.value)) continue;
-      changed.push(this.store.stateCommit(roomName, key, current?.revision ?? 0, doc.value, this.actor));
-    }
-    return changed;
-  }
-
   profileInfo() {
     return profileInfo(this.profile);
   }

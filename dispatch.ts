@@ -84,13 +84,6 @@ export async function dispatch(api: RoomAPI, p: Params, options: DispatchOptions
     case "state_commit":
       if (!p.key) throw new Error("state_commit requires key");
       return api.stateCommit(room, p.key, p.expectedRevision ?? 0, p.value);
-    case "apply": {
-      const id = p.messageId ?? p.id;
-      if (!id) throw new Error("apply requires the message id (messageId or id)");
-      const env = api.history({ room }).find((message) => message.id === id);
-      if (!env) throw new Error(`No message ${id} in room ${room ?? api.defaultRoom}`);
-      return api.apply(room, env);
-    }
     case "rooms":
       return api.rooms();
     default:

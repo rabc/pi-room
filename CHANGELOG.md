@@ -8,6 +8,11 @@
   to append text to the system prompt, with no consumer logic and no recorded
   use; `promptHint` is the place for profile instructions. A profile file that
   still declares `promptSnippets` loads and the field is ignored.
+- **The profile reducer is gone**, along with `RoomAPI.apply` and the `apply`
+  tool action. An agent can commit a state document with `state_commit`, and a
+  reducer required every participant to call `apply` on the right message by
+  hand. A profile that still declares `reduce` loads and the field is ignored.
+  `state_get` and `state_commit` stay: they are the write path guards depend on.
 
 ## 0.1.0-alpha
 

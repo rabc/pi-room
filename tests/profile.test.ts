@@ -31,11 +31,6 @@ export default {
   // A retired field: profiles written before 0.2.0 still declare it, and it
   // must be ignored rather than failing the load.
   promptSnippets: { close: "A close carries a revision and a commit." },
-  reduce(env, docs) {
-    const key = "task/ABC-42";
-    const status = env.labels && env.labels.phase === "implemented" ? "in_review" : "verified";
-    return { ...docs, [key]: { key, revision: (docs[key]?.revision ?? 0) + 1, value: { status }, updatedAt: Date.now() } };
-  },
 };
 `;
 
@@ -104,17 +99,6 @@ describe("pi-room profiles", () => {
     }), undefined);
   });
 
-  it("applies a profile reducer and uses its delivery policy without core edits", async () => {
-    const { project, api } = fixture();
-    writeProfile(project, "profile", TASK_FLOW);
-    api.profile = await loadProfile({ cwd: project, trusted: true });
-    const message = api.send({ to: "beta", kind: "artifact", labels: { phase: "implemented" } });
-    assert.equal(api.history()[0]?.delivery, "hold");
-    const changed = api.apply(undefined, api.history().find((env) => env.id === message.id)!);
-    assert.equal(changed[0]?.revision, 1);
-    assert.deepEqual(api.stateGet(undefined, "task/ABC-42")?.value, { status: "in_review" });
-  });
-
   it("loads a second, unrelated profile without changing core code", async () => {
     const { project } = fixture();
     writeProfile(project, "release-train", `
@@ -127,6 +111,5 @@ export default {
     const release = await loadProfile({ cwd: project, trusted: true, name: "release-train" });
     assert.equal(release?.name, "release-train");
     assert.equal(release?.guards?.[0]?.tool, "deploy");
-    assert.equal(profileInfo(release).reducer, false);
   });
 });
