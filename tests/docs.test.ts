@@ -1,0 +1,41 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import { ACTIONS } from "../actions.ts";
+
+const readme = fs.readFileSync(new URL("../README.md", import.meta.url), "utf8");
+const index = fs.readFileSync(new URL("../index.ts", import.meta.url), "utf8");
+
+/** Parameter names as registered on the tool, read from the Type.Object block. */
+function registeredParams(): Set<string> {
+  const start = index.indexOf("parameters: Type.Object({");
+  const block = index.slice(start, index.indexOf("\n    }),", start));
+  return new Set([...block.matchAll(/^ {6}([a-zA-Z]+): Type\.Optional/gm)].map((match) => match[1]!));
+}
+
+describe("README stays in step with the tool schema", () => {
+  it("only documents registered actions", () => {
+    const documented = new Set([...readme.matchAll(/room action=([a-z_]+)/g)].map((match) => match[1]!));
+    assert.ok(documented.size > 5, "expected the README to show several actions");
+    const unknown = [...documented].filter((action) => !(ACTIONS as readonly string[]).includes(action));
+    assert.deepEqual(unknown, [], `README documents actions the tool does not register: ${unknown.join(", ")}`);
+  });
+
+  it("only documents registered parameters", () => {
+    const params = registeredParams();
+    assert.ok(params.has("messageId") && params.has("expectedRevision"), "parameter scan failed");
+    const quoted = new Set<string>();
+    for (const line of readme.split("\n")) {
+      if (!line.includes("room action=")) continue;
+      for (const match of line.matchAll(/\b([a-zA-Z]+)=(?!\{)/g)) quoted.add(match[1]!);
+    }
+    quoted.delete("room");
+    quoted.delete("action");
+    const unknown = [...quoted].filter((name) => !params.has(name));
+    assert.deepEqual(unknown, [], `README quotes parameters the tool does not accept: ${unknown.join(", ")}`);
+  });
+
+  it("does not advertise the removed CLI", () => {
+    assert.equal(/cli\.mjs|--confirm|--actor/.test(readme), false, "the CLI was removed");
+  });
+});

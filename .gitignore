@@ -1,0 +1,5 @@
+node_modules/
+.DS_Store
+# Local harness config; not part of this project.
+.pi/
+*.tmp

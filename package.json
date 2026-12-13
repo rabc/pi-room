@@ -1,0 +1,15 @@
+{
+  "name": "pi-room-extension",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Generic agent room: typed envelopes, per-recipient receipts, inbox watcher, profiles and room lifecycle.",
+  "main": "index.ts",
+  "scripts": {
+    "check": "node --check index.ts && npm test",
+    "test": "node --test tests/*.test.ts"
+  },
+  "pi": {
+    "extensions": ["./index.ts"]
+  }
+}
