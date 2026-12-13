@@ -42,9 +42,10 @@ describe("pi-room profiles", () => {
     const { project } = fixture();
     writeProfile(project, "profile", TASK_FLOW);
     const profile = await loadProfile({ cwd: project, trusted: true });
-    assert.equal(profile?.name, "task-flow");
-    assert.equal(profileInfo(profile).delivery[0]?.policy, "hold");
-    assert.equal(profileInfo(profile).guards[0]?.tool, "task_close");
+    assert.ok(profile, "the profile loads from a trusted project");
+    assert.equal(profile.name, "task-flow");
+    assert.equal(profileInfo(profile).delivery?.[0]?.policy, "hold");
+    assert.equal(profileInfo(profile).guards?.[0]?.tool, "task_close");
   });
 
   it("does not execute project profile code in an untrusted project", async () => {

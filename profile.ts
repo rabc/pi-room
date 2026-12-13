@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
-import type { RoomProfile } from "./types.ts";
+import type { Delivery, RoomProfile } from "./types.ts";
 
 const cache = new Map<string, { mtimeMs: number; profile: RoomProfile }>();
 
@@ -52,7 +52,18 @@ function validateProfile(profile: RoomProfile): void {
   }
 }
 
-export function profileInfo(profile: RoomProfile | undefined) {
+/** Serializable description of a loaded profile; every field but `loaded` is optional. */
+export interface ProfileInfo {
+  loaded: boolean;
+  name?: string;
+  promptHint?: string;
+  guards?: Array<{ tool: string; key: string; values: string[]; reason: string }>;
+  delivery?: Array<{ kind: string; policy: Delivery }>;
+  snippets?: string[];
+  reducer?: boolean;
+}
+
+export function profileInfo(profile: RoomProfile | undefined): ProfileInfo {
   if (!profile) return { loaded: false };
   return {
     loaded: true,

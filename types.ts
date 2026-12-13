@@ -136,7 +136,7 @@ export interface RoomProfile {
   promptSnippets?: Record<string, string>;
 }
 
-export const DEFAULT_POLICY: Required<Omit<RoomPolicy, "maxIdleMs">> & Pick<RoomPolicy, "maxIdleMs"> = {
+export const DEFAULT_POLICY: Required<Omit<RoomPolicy, "maxIdleMs" | "pinUntil">> & Pick<RoomPolicy, "maxIdleMs" | "pinUntil"> = {
   graceMs: 60_000,
   maxAgeMs: 7 * 24 * 60 * 60 * 1000,
   maxIdleMs: undefined,

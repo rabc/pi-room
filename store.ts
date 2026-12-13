@@ -132,17 +132,13 @@ export class RoomStore {
       if (!fs.existsSync(path.join(dir, "leases.json"))) writeJsonAtomic(path.join(dir, "leases.json"), {});
       if (!fs.existsSync(path.join(dir, "receipts.json"))) writeJsonAtomic(path.join(dir, "receipts.json"), {});
     } else {
-      for (const [file, fallback] of [
-        ["log.jsonl", ""] as const,
-        ["state.json", {}] as const,
-        ["leases.json", {}] as const,
-        ["receipts.json", {}] as const,
-      ]) {
-        const target = path.join(dir, file[0]);
-        if (!fs.existsSync(target)) {
-          if (file[0] === "log.jsonl") fs.writeFileSync(target, "");
-          else writeJsonAtomic(target, file[1]);
-        }
+      for (const [name] of [
+        ["log.jsonl"], ["state.json"], ["leases.json"], ["receipts.json"],
+      ] as const) {
+        const target = path.join(dir, name);
+        if (fs.existsSync(target)) continue;
+        if (name === "log.jsonl") fs.writeFileSync(target, "");
+        else writeJsonAtomic(target, {});
       }
     }
     return meta;
@@ -1107,10 +1103,6 @@ export class RoomStore {
       try { entries.push({ dir, meta: readJson<RoomMeta>(file, undefined as unknown as RoomMeta) }); } catch { /* not an archive */ }
     }
     return entries;
-  }
-
-  private archivedMeta(room: string): RoomMeta | undefined {
-    return this.archiveEntries().find((entry) => entry.meta.id === room)?.meta;
   }
 
   private moveToArchive(room: string): void {

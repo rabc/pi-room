@@ -6,7 +6,8 @@
   "description": "Agent rooms for Pi: durable, addressed handoff between sessions with receipts, versioned state and a /room overlay.",
   "scripts": {
     "test": "node --test tests/*.test.ts",
-    "check": "node --check index.ts && npm test"
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test"
   },
   "pi": {
     "extensions": [

@@ -139,7 +139,6 @@ export function renderRoomOverlay(
     const spaces = " ".repeat(Math.max(0, inner - 1 - text.length));
     return `${border("│")} ${color ? theme.fg(color, text) : text}${spaces}${border("│")}`;
   };
-  const blank = () => line("");
   const separator = () => `${border("├")}${"─".repeat(inner)}${border("┤")}`;
 
   const title = snapshot.room ? ` room/${snapshot.room} ` : " room (no active room) ";

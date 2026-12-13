@@ -120,6 +120,7 @@ export default function (pi: ExtensionAPI) {
         actor: api.actor,
         displayName: status.displayName || api.displayName(room),
         aliases: status.aliases,
+        leftAt: undefined,
         unread: 0,
       });
     }
