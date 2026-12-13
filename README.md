@@ -330,6 +330,17 @@ Per-room policy lives in `meta.json` (`graceMs`, `maxAgeMs`, `maxIdleMs`,
 const actions = new RoomStore().gc({ dryRun: true });
 ```
 
+## The agent contract
+
+`skills/pi-room/SKILL.md` is what a Pi agent reads: identity, addressing,
+messaging rules, recovery, state and lifecycle. It ships in the repository and is
+checked against the tool schema by the docs test, so link it rather than copying
+it:
+
+```bash
+ln -sfn "$PWD/skills/pi-room" ~/.pi/agent/skills/pi-room
+```
+
 ## Trust model
 
 The short version: one user, one machine, no authentication. See

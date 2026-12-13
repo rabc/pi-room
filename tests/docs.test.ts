@@ -4,6 +4,7 @@ import * as fs from "node:fs";
 import { ACTIONS } from "../actions.ts";
 
 const readme = fs.readFileSync(new URL("../README.md", import.meta.url), "utf8");
+const skill = fs.readFileSync(new URL("../skills/pi-room/SKILL.md", import.meta.url), "utf8");
 const index = fs.readFileSync(new URL("../index.ts", import.meta.url), "utf8");
 
 /** Parameter names as registered on the tool, read from the Type.Object block. */
@@ -33,6 +34,14 @@ describe("README stays in step with the tool schema", () => {
     quoted.delete("action");
     const unknown = [...quoted].filter((name) => !params.has(name));
     assert.deepEqual(unknown, [], `README quotes parameters the tool does not accept: ${unknown.join(", ")}`);
+  });
+
+  it("keeps the agent skill in step with the same schema", () => {
+    const documented = new Set([...skill.matchAll(/room action=([a-z_]+)/g)].map((match) => match[1]!));
+    assert.ok(documented.size > 5, "expected the skill to show several actions");
+    const unknown = [...documented].filter((action) => !(ACTIONS as readonly string[]).includes(action));
+    assert.deepEqual(unknown, [], `skills/pi-room/SKILL.md documents unregistered actions: ${unknown.join(", ")}`);
+    assert.equal(/cli\.mjs|--confirm|--actor/.test(skill), false, "the skill must not advertise the removed CLI");
   });
 
   it("does not advertise the removed CLI", () => {
