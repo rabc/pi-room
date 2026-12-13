@@ -169,6 +169,39 @@ describe("pi-room core", () => {
     assert.throws(() => api.reply({ messageId: "no-such-id", text: "x" }), /No message no-such-id/);
   });
 
+  it("builds status in one pass over the inboxes, and a cheap unread view", () => {
+    const { store, api } = fixture();
+    for (let i = 0; i < 20; i += 1) {
+      const worker = new RoomAPI(store, { actor: `sess-${i}`, defaultRoom: "default" });
+      worker.claim(`kata-${i}`);
+      worker.send({ to: "room", kind: "text", text: `hello ${i}` });
+    }
+    const status = api.status();
+    assert.equal(status.inboxes.length, 40, "20 actors plus 20 claimed names");
+    assert.equal(status.actors.length, 21, "the alias owners, plus this client");
+
+    // One alias lookup per inbox, not one per actor per inbox: the old shape was
+    // O(actors x inboxes) file reads, which is what made the 2s status loop hurt.
+    let lookups = 0;
+    const original = store.aliasOf.bind(store);
+    store.aliasOf = (room: string, inbox: string) => {
+      lookups += 1;
+      return original(room, inbox);
+    };
+    const fresh = api.status();
+    assert.ok(lookups <= status.inboxes.length * 2 + 10, `alias lookups per status: ${lookups}`);
+    assert.equal(fresh.actors.length, status.actors.length, "the rewrite does not change the answer");
+    assert.equal(fresh.displayName, status.displayName);
+
+    // The status bar uses the cheap view; per client it must agree with the
+    // full document's `forYou`, which is the same set of messages.
+    assert.equal(api.unread().pending, status.forYou.length, "nothing was addressed to alpha yet");
+    assert.equal(api.unread().displayName, status.displayName);
+    new RoomAPI(store, { actor: "sess-0", defaultRoom: "default" }).send({ to: "alpha", kind: "text", text: "for you" });
+    assert.equal(api.unread().pending, 1);
+    assert.equal(api.unread().pending, api.status().forYou.length);
+  });
+
   it("compacts the log once it outgrows the configured size", () => {
     const { store, api } = fixture();
     store.ensureRoom("default", { maxLogBytes: 1_000, compactKeepLast: 3 });

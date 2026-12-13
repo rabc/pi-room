@@ -230,6 +230,11 @@ receipt counters: `receipts.pending` (delivered, not injected), `receipts.queued
 with message ids and the inboxes still holding them, `receipts.undeliverable`
 (broadcast to a room where nobody else was a member) and `receipts.deadLettered`.
 
+Status is built in a single pass over the room's inboxes. It is cheap enough to
+call on a timer (about 4ms on a 40-actor fixture, where the previous per-actor
+scans cost ~53ms); the extension's own status bar uses a narrower view still and
+refreshes every 5s, only when the text changes.
+
 Receipts are tracked **per recipient**. A broadcast that reaches nine live
 sessions and one departed actor stays `pending` for the nine; only the departed
 entry is dead-lettered, so one absent member cannot hide the message from

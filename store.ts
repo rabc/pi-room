@@ -909,11 +909,70 @@ export class RoomStore {
       for (const to of receipt.deliveredTo) ids.add(to);
     }
     for (const inbox of this.inboxNames(room)) {
-      if (this.listInbox(room, inbox).length) ids.add(inbox);
+      try {
+        if (fs.readdirSync(this.inboxDir(room, inbox)).some((file) => file.endsWith(".json"))) ids.add(inbox);
+      } catch { /* no inbox yet */ }
       const owner = this.aliasOf(room, inbox);
       if (owner) ids.add(owner);
     }
     return ids;
+  }
+
+  /**
+   * Just what a status bar needs, without building the whole status document:
+   * how many messages wait for this actor's addresses, and its display name.
+   */
+  unreadFor(room: string, actor: string): { pending: number; displayName: string } {
+    const receipts = this.receipts(room);
+    const addresses = new Set([actor, ...this.aliasInboxes(room, actor)]);
+    return {
+      pending: receipts.filter((receipt) => this.pendingRecipients(receipt).some((inbox) => addresses.has(inbox))).length,
+      displayName: this.nameOf(room, actor),
+    };
+  }
+
+  /**
+   * One pass over the room's inboxes: claimed aliases, display names and message
+   * counts. status() used to re-read every alias.json and name.json once per
+   * actor, which is O(actors x inboxes) file reads for a screen of text.
+   */
+  private directory(room: string): {
+    inboxes: string[];
+    aliasOf: Map<string, string>;
+    aliasesByActor: Map<string, string[]>;
+    names: Map<string, string>;
+    counts: Map<string, number>;
+  } {
+    const inboxes = this.inboxNames(room);
+    const aliasOf = new Map<string, string>();
+    const aliasesByActor = new Map<string, string[]>();
+    const names = new Map<string, string>();
+    const counts = new Map<string, number>();
+    for (const inbox of inboxes) {
+      const owner = this.aliasOf(room, inbox);
+      if (owner) {
+        aliasOf.set(inbox, owner);
+        aliasesByActor.set(owner, [...(aliasesByActor.get(owner) ?? []), inbox]);
+      }
+      const name = this.readName(room, inbox);
+      if (name) names.set(inbox, name);
+      try {
+        // Counting files is enough here; parsing every message is not.
+        counts.set(inbox, fs.readdirSync(this.inboxDir(room, inbox)).filter((file) => file.endsWith(".json")).length);
+      } catch {
+        counts.set(inbox, 0);
+      }
+    }
+    return { inboxes, aliasOf, aliasesByActor, names, counts };
+  }
+
+  /** The stored display name for an inbox, if it declared one. */
+  private readName(room: string, actor: string): string | undefined {
+    try {
+      const data = JSON.parse(fs.readFileSync(this.nameFile(room, actor), "utf8")) as { name?: string };
+      if (typeof data.name === "string" && data.name.trim()) return data.name.trim();
+    } catch { /* no explicit name */ }
+    return undefined;
   }
 
   status(room: string, actor?: string) {
@@ -923,33 +982,38 @@ export class RoomStore {
     const own = actor ?? "";
     const participants = this.participants(room);
     if (own) participants.add(own);
+    const directory = this.directory(room);
+    const aliasesOf = (actor: string) => directory.aliasesByActor.get(actor) ?? [];
+    const nameOfInbox = (actor: string) =>
+      directory.names.get(actor) ?? aliasesOf(actor)[0] ?? (actor.length <= 24 ? actor : autoName(actor));
     return {
       meta,
       actor: own,
-      displayName: own ? this.nameOf(room, own) : "",
-      inboxes: this.inboxNames(room).map((inbox) => ({
+      displayName: own ? nameOfInbox(own) : "",
+      inboxes: directory.inboxes.map((inbox) => ({
         inbox,
-        aliasOf: this.aliasOf(room, inbox),
-        leftAt: this.cursor(room, inbox).leftAt,
-        unread: this.listInbox(room, inbox).length,
+        aliasOf: directory.aliasOf.get(inbox),
+        // Only real inboxes carry a cursor; an alias shares its owner's.
+        leftAt: directory.aliasOf.has(inbox) ? undefined : this.cursor(room, inbox).leftAt,
+        unread: directory.counts.get(inbox) ?? 0,
       })),
-      actors: [...new Set([...this.actors(room), ...(own ? [own] : [])])]
+      actors: [...new Set([...this.inboxNames(room).filter((inbox) => !directory.aliasOf.has(inbox)), ...(own ? [own] : [])])]
         .filter((id) => participants.has(id))
         .sort((a, b) => a.localeCompare(b))
         .map((actor) => ({
           actor,
-          displayName: this.nameOf(room, actor),
-          aliases: this.aliasInboxes(room, actor),
+          displayName: nameOfInbox(actor),
+          aliases: aliasesOf(actor),
           leftAt: this.cursor(room, actor).leftAt,
-          unread: this.listInbox(room, actor).length,
+          unread: (directory.counts.get(actor) ?? 0) + aliasesOf(actor).reduce((sum, alias) => sum + (directory.counts.get(alias) ?? 0), 0),
         })),
-      aliases: this.aliasInboxes(room, own),
+      aliases: aliasesOf(own),
       /** Every inbox this client receives at: its actor id plus claimed names. */
-      addresses: own ? [own, ...this.aliasInboxes(room, own)] : [],
+      addresses: own ? [own, ...aliasesOf(own)] : [],
       /** Message ids waiting for one of this client's addresses. */
       forYou: own
         ? receipts
-          .filter((r) => this.pendingRecipients(r).some((inbox) => inbox === own || this.aliasOf(room, inbox) === own))
+          .filter((r) => this.pendingRecipients(r).some((inbox) => inbox === own || directory.aliasOf.get(inbox) === own))
           .map((r) => r.id)
         : [],
       receipts: {

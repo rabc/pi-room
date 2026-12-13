@@ -72,14 +72,20 @@ export default function (pi: ExtensionAPI) {
     else if (!explicit && !sessionRoom && roomScopedActions.has(action)) sessionRoom = api.defaultRoom;
   };
 
+  let lastStatus = "";
+
   const statusText = (room = sessionRoom): string => {
     if (!room) return "room: none";
-    const status = api.status(room);
-    return `room: ${status.receipts.pending} unread · you=${status.displayName}`;
+    // The cheap view, not the whole status document: this runs on a timer.
+    const unread = api.unread(room);
+    return `room: ${unread.pending} unread · you=${unread.displayName}`;
   };
 
   const refreshStatus = () => {
-    if (uiCtx?.hasUI) uiCtx.ui.setStatus?.("pi-room", statusText());
+    const text = statusText();
+    if (text === lastStatus) return;
+    lastStatus = text;
+    if (uiCtx?.hasUI) uiCtx.ui.setStatus?.("pi-room", text);
   };
 
   const buildSnapshot = (room = sessionRoom): RoomSnapshot => {
@@ -302,7 +308,7 @@ export default function (pi: ExtensionAPI) {
     });
     watchManager.start();
     if (!statusTimer) {
-      statusTimer = setInterval(refreshStatus, 2_000);
+      statusTimer = setInterval(refreshStatus, 5_000);
       statusTimer.unref?.();
     }
     refreshStatus();

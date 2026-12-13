@@ -219,6 +219,11 @@ export class RoomAPI {
     return this.store.aliasInboxes(this.roomName(room), this.actor);
   }
 
+  /** Cheap status-bar view: your unread count and display name. */
+  unread(room?: string) {
+    return this.store.unreadFor(this.roomName(room), this.actor);
+  }
+
   /** This client's human-facing name in the room. */
   displayName(room?: string) {
     return this.store.nameOf(this.roomName(room), this.actor);
