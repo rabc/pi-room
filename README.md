@@ -1,3 +1,5 @@
+![pi-room banner: three robot agents sharing a chat room](https://raw.githubusercontent.com/rabc/pi-room/master/pi-room-header.png)
+
 # pi-room
 
 [![ci](https://github.com/rabc/pi-room/actions/workflows/ci.yml/badge.svg)](https://github.com/rabc/pi-room/actions/workflows/ci.yml)
