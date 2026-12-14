@@ -32,8 +32,10 @@ release. Breaking changes to that surface would be a major.
 
 ### Requirements
 
-- Node **>= 23.6** (first release where `.ts` imports strip without a flag).
-  Node 22 works with `NODE_OPTIONS=--experimental-strip-types`.
+- Node **>= 22.19.0**, Pi's own floor. Pi loads extensions through its
+  TypeScript loader, so the extension needs no type-stripping flag; only this
+  repository's test runner does, on Node 22
+  (`NODE_OPTIONS=--experimental-strip-types`).
 - Pi `>= 1.10.0` and typebox `>= 1.4.0` at runtime; they are peer dependencies.
 
 ### What is here

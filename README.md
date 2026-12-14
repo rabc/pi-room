@@ -35,6 +35,10 @@ git clone git@github.com:rabc/pi-room.git ~/.pi/agent/extensions/pi-room
 `npm install` only if you want to run the tests or typecheck; Pi provides them at
 runtime.
 
+Node **22.19+**, Pi's own floor, is enough: Pi loads the extension through its
+TypeScript loader, so no `--experimental-strip-types` flag is needed. Only
+running this repository's tests on Node 22 wants that flag.
+
 Environment:
 
 | Variable | Meaning |

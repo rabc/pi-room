@@ -16,7 +16,7 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=23.6"
+    "node": ">=22.19.0"
   },
   "keywords": [
     "pi",

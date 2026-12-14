@@ -2,8 +2,10 @@
 
 ## Requirements
 
-- Node **>= 23.6** (the first release that strips TypeScript types without a
-  flag). On Node 22, run with `NODE_OPTIONS=--experimental-strip-types`.
+- Node **>= 22.19.0**, matching Pi. Tests import `.ts` directly, so on Node 22
+  run them with `NODE_OPTIONS=--experimental-strip-types`; Node 23.6+ strips
+  unflagged. Pi itself loads the extension through its own loader, so neither
+  path needs the flag at runtime.
 - No other tooling: the suite uses `node:test`, and the compiler is a dev
   dependency.
 

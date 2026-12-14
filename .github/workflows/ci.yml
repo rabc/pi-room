@@ -16,8 +16,10 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-        # 23.6 is the first release that strips TypeScript types unflagged.
-        # 22 is still LTS, so it runs with the flag rather than being excluded.
+        # 22.19 is Pi's floor, so it is the minimum this extension must run on.
+        # Pi loads extensions through jiti, so no runtime flag is involved; the
+        # flag below is only for this repo's plain `node --test` runner.
+        # 24 is the current LTS.
         node: [22, 24]
     steps:
       - uses: actions/checkout@v4
