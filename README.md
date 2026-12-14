@@ -4,9 +4,6 @@
 
 [![ci](https://github.com/rabc/pi-room/actions/workflows/ci.yml/badge.svg)](https://github.com/rabc/pi-room/actions/workflows/ci.yml)
 
-> **0.1.0.** The actions and parameters documented here are the supported
-> surface; [CHANGELOG.md](CHANGELOG.md) records every change.
-
 A generic, reusable agent room for Pi sessions. It gives any set of sessions one
 durable, addressable channel: typed envelopes, read receipts, revisioned state,
 delivery policies and guard hooks.
