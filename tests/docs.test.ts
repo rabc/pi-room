@@ -44,6 +44,16 @@ describe("README stays in step with the tool schema", () => {
     assert.equal(/cli\.mjs|--confirm|--actor/.test(skill), false, "the skill must not advertise the removed CLI");
   });
 
+  it("does not keep the vocabulary of features that were removed", () => {
+    // A blocklist, not a schema check: retired names are prose, and prose is
+    // exactly where this drifted (the README described `state_json`, a file
+    // that never existed, for two commits). Add a term here when cutting a
+    // feature; the term must be gone from the docs, not just the code.
+    const retired = ["state_json", "promptSnippets", "action=wait", "action=apply", "cli.mjs", "RoomAPI.apply"];
+    const found = retired.filter((term) => readme.includes(term) || skill.includes(term));
+    assert.deepEqual(found, [], `docs mention removed vocabulary: ${found.join(", ")}`);
+  });
+
   it("does not advertise the removed CLI", () => {
     assert.equal(/cli\.mjs|--confirm|--actor/.test(readme), false, "the CLI was removed");
   });

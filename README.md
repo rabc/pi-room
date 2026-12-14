@@ -352,9 +352,10 @@ const actions = new RoomStore().gc({ dryRun: true });
 | `reopen`, `pin`, `unpin`, and the box's `o`/`p` keys | experimental — new, so the shape may still change |
 | Lifecycle (`close`, `kick`, `gc`, `delete`) | experimental, reachable only through `RoomAPI` (plus `c` and `k` in the box) |
 
-Resource leases were removed in 0.2.0: they had no tool action and no recorded
-use, and a lease is expressible as a state document. `state_json` in an existing
-store is ignored rather than migrated.
+Resource leases were removed in 0.1.0-alpha: they had no tool action and no
+recorded use, and a lease is expressible as a state document. A `leases.json`
+left by an older build is ignored rather than migrated; CHANGELOG.md lists every
+removal and the reasoning.
 
 ## The agent contract
 
