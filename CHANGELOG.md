@@ -30,6 +30,16 @@ release. Breaking changes to that surface would be a major.
   hand. A profile that still declares `reduce` loads and the field is ignored.
   `state_get` and `state_commit` stay: they are the write path guards depend on.
 
+### Packaging
+
+- **The package is `pi-room`** and carries the `pi-package` keyword, so the Pi
+  package gallery can list it; `pi.image` points at the README banner. Install
+  with `pi install npm:pi-room` to get the extension and its skill at once.
+- The skill ships under `skills/`, and `CHANGELOG.md` ships at the root because
+  Pi reads it to show what changed after an update.
+- Host-provided packages are declared as `peerDependencies` with a `*` range,
+  as the packaging docs ask, rather than with minimum versions.
+
 ### Requirements
 
 - Node **>= 22.19.0**, Pi's own floor. Pi loads extensions through its

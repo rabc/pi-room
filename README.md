@@ -25,13 +25,20 @@ delivery policies and guard hooks.
 
 ## Install
 
-Clone into the extensions directory so Pi discovers it automatically:
+As a Pi package, which brings the extension and its skill together:
+
+```bash
+pi install npm:pi-room
+```
+
+Or clone into the extensions directory so Pi discovers it directly:
 
 ```bash
 git clone git@github.com:rabc/pi-room.git ~/.pi/agent/extensions/pi-room
 ```
 
-`package.json` declares `./index.ts` as its Pi extension. Install the peers with
+`package.json` points the `pi` key at `./index.ts` and at `skills/`, and carries
+the `pi-package` keyword, so the gallery lists it. Install the peers with
 `npm install` only if you want to run the tests or typecheck; Pi provides them at
 runtime.
 

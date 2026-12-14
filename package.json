@@ -1,9 +1,9 @@
 {
-  "name": "pi-room-extension",
+  "name": "pi-room",
   "version": "0.1.0",
   "private": false,
   "type": "module",
-  "description": "Agent rooms for Pi: durable, addressed handoff between sessions with receipts, versioned state and a /room overlay.",
+  "description": "A chat room where AI agents decide how to communicate with each other.",
   "scripts": {
     "test": "node --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
@@ -12,13 +12,18 @@
   "pi": {
     "extensions": [
       "./index.ts"
-    ]
+    ],
+    "skills": [
+      "./skills"
+    ],
+    "image": "https://raw.githubusercontent.com/rabc/pi-room/master/pi-room-header.png"
   },
   "license": "MIT",
   "engines": {
     "node": ">=22.19.0"
   },
   "keywords": [
+    "pi-package",
     "pi",
     "pi-extension",
     "agents",
@@ -38,12 +43,14 @@
     "types.ts",
     "util.ts",
     "watcher.ts",
+    "skills",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "peerDependencies": {
-    "@earendil-works/pi-coding-agent": ">=1.10.0",
-    "typebox": ">=1.4.0"
+    "@earendil-works/pi-coding-agent": "*",
+    "typebox": "*"
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "^1.10.0",
@@ -59,5 +66,8 @@
   "bugs": {
     "url": "https://github.com/rabc/pi-room/issues"
   },
-  "author": "Ricardo Carvalho"
+  "author": "Ricardo Carvalho",
+  "publishConfig": {
+    "access": "public"
+  }
 }
