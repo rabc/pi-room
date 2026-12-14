@@ -55,7 +55,8 @@ room action=history room=<room> limit=20
 actors plus state. `Esc`/`Enter`/`q` close it, `tab` cycles panes, `↑↓`
 moves inside the focused pane, `[`/`]` switch rooms, `r` refreshes, `c` closes
 the room, `o` reopens it while the close grace is still running, `p` toggles the
-pin and `k` kicks the selected actor. Below 60 columns it is one column.
+pin and `k` kicks the selected actor. With less than 60 columns of content, or
+no rooms to list, the panes stack into one column.
 The footer shows `room: N unread · you=<name>`.
 
 `status` also answers "where is my mail":
@@ -150,8 +151,11 @@ A second profile needs no core change.
 ## 7. Lifecycle
 
 GC deletes room files. It runs at session start and hourly while a Pi session is
-open, never without one. Two clocks matter: a room with **no live actor** is gone
-about 24h after its last message, and a room with a live actor goes at 7 days.
+open, never without one. A room lives out a seven-day clock either way: with a
+live actor it closes at `maxAgeMs` (7 days by age); with **no live actor** it
+closes as `abandoned` after seven days without a message (`abandonedRoomMs`).
+Closing is the start of the end, not the end: 60 seconds of grace, then archive,
+then deletion once the archive has been retained for `retainArchivedMs` (24h).
 Pinned rooms are skipped, and a pin can be given an expiry.
 
 ```text
