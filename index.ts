@@ -167,7 +167,7 @@ export default function (pi: ExtensionAPI) {
     name: "room",
     label: "Room",
     description:
-      "Message bus between agent sessions. Send, ask, reply, ack, read history and status, and claim the name other sessions address you by. Omit `to` to broadcast to the room; kind defaults to `text`, and how a profile maps kinds to delivery is opaque. The state_* actions are experimental: they exist so a profile's guards can be advanced.",
+      "Message bus between agent sessions. Send, ask, reply, ack, read history and status, and claim the name other sessions address you by. Omit `to` to broadcast to the room; kind defaults to `text`, and how a profile maps kinds to delivery is opaque. The state_* actions exist so a profile's guards can be advanced.",
     promptSnippet: "Exchange typed, receipt-tracked messages with other agent sessions through a room",
     promptGuidelines: [
       "Start with room action=identity to learn your actor id and addresses, then room action=status for unread mail before sending anything.",

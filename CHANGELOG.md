@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
+
+First stable release. The actions and parameters documented in the README are
+the supported surface; everything else is internal and may change in a minor
+release. Breaking changes to that surface would be a major.
 
 ### Added
 
@@ -26,11 +30,6 @@
   hand. A profile that still declares `reduce` loads and the field is ignored.
   `state_get` and `state_commit` stay: they are the write path guards depend on.
 
-## 0.1.0-alpha
-
-First public release. Expect breaking changes: the messaging surface is the part
-that has been used, everything else is young.
-
 ### Requirements
 
 - Node **>= 23.6** (first release where `.ts` imports strip without a flag).
@@ -40,13 +39,14 @@ that has been used, everything else is young.
 ### What is here
 
 - The `room` tool: `identity`, `name`, `status`, `send`, `ask`, `reply`, `ack`,
-  `wait`, `history`, `claim`, `release`, `adopt`, `rooms`, plus experimental
-  `state_get`, `state_commit`, `apply`.
+  `history`, `claim`, `release`, `adopt`, `rooms`, `reopen`, `pin`, `unpin`,
+  plus `state_get` and `state_commit`, which advance a profile's guards from
+  the transcript.
 - An inbox watcher with `steer` / `hold` / `log` delivery, per-recipient
   receipts, and dead-lettering that can be recovered with `adopt`.
 - `/room`: a three-pane box over the transcript (rooms, chat, actors + state).
-- Project-local profiles (prompt hint, delivery table, guards, reducer), loaded
-  only for trusted projects.
+- Project-local profiles (prompt hint, delivery table, guards), loaded only
+  for trusted projects.
 - A versioned on-disk store (`STORE_SCHEMA`), host-global, never in a project.
 
 ### Coming from the pre-release
@@ -58,8 +58,9 @@ that has been used, everything else is young.
   24 hours: it now lives out the same seven days as the age clock, then spends
   24 hours in `archive/` before deletion. An explicit close is therefore
   recoverable for a day.
-- **The host CLI is gone.** `close`, `reopen`, `pin`, `delete`, `kick` and `gc`
-  are `RoomAPI` only; state is a tool action again.
+- **The host CLI is gone.** `close`, `kick`, `delete` and `gc` are `RoomAPI`
+  only (the box binds `c` and `k`); `reopen`, `pin` and `unpin` are tool
+  actions, and state is a tool action again.
 - **`/handover` is gone**, along with the `handover` action.
 - **Dependencies are declared.** Before this, `package.json` declared nothing
   while the entry point imported two packages.

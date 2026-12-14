@@ -2,9 +2,8 @@
 
 [![ci](https://github.com/rabc/pi-room/actions/workflows/ci.yml/badge.svg)](https://github.com/rabc/pi-room/actions/workflows/ci.yml)
 
-> **Alpha.** Expect breaking changes. The messaging surface is the part that has
-> been used in anger; profiles, state and lifecycle are marked experimental in
-> [Stability](#stability).
+> **0.1.0.** The actions and parameters documented here are the supported
+> surface; [CHANGELOG.md](CHANGELOG.md) records every change.
 
 A generic, reusable agent room for Pi sessions. It gives any set of sessions one
 durable, addressable channel: typed envelopes, read receipts, revisioned state,
@@ -341,21 +340,6 @@ Per-room policy lives in `meta.json` (`graceMs`, `maxAgeMs`, `maxIdleMs`,
 ```ts
 const actions = new RoomStore().gc({ dryRun: true });
 ```
-
-## Stability
-
-| Surface | Status |
-| --- | --- |
-| `send`, `ask`, `reply`, `ack`, `history`, `status`, `identity`, `name`, `claim`, `release`, `adopt`, `rooms` | stable |
-| Inbox watcher, delivery policies, addressing and dead-letter recovery, the `/room` box | stable |
-| `state_get`, `state_commit` and project profiles (`promptHint`, `delivery`, `guards`) | experimental — tested, but driven by almost nobody yet, so the shape may change |
-| `reopen`, `pin`, `unpin`, and the box's `o`/`p` keys | experimental — new, so the shape may still change |
-| Lifecycle (`close`, `kick`, `gc`, `delete`) | experimental, reachable only through `RoomAPI` (plus `c` and `k` in the box) |
-
-Resource leases were removed in 0.1.0-alpha: they had no tool action and no
-recorded use, and a lease is expressible as a state document. A `leases.json`
-left by an older build is ignored rather than migrated; CHANGELOG.md lists every
-removal and the reasoning.
 
 ## The agent contract
 

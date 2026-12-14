@@ -1,6 +1,6 @@
 {
   "name": "pi-room-extension",
-  "version": "0.1.0-alpha",
+  "version": "0.1.0",
   "private": false,
   "type": "module",
   "description": "Agent rooms for Pi: durable, addressed handoff between sessions with receipts, versioned state and a /room overlay.",
